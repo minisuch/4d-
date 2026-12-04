@@ -1,0 +1,92 @@
+'use strict';
+// 피리 화면 배경음: 차분한 명상용 드론 위에 대나무 피리(샤쿠하치 느낌)가 하나의 긴 음을 낸다.
+//   - 선율·리듬·타악기·비브라토 없음. 숨결 섞인 부드러운 시작, 천천히 커졌다가 천천히 사라짐
+//   - 따뜻하고 자연스러운 잔향, 길이 10초
+// 녹음 파일 없이 브라우저에서 한 번 합성(OfflineAudioContext)해 두고, 호흡 단계가 바뀔 때마다 재생한다.
+(function(){
+const LEN=10,RATE=44100;
+const NOTE=293.66;                 // D4 (샤쿠하치 기본음 D)
+let ctx=null,buffer=null,building=null,master=null;
+const playing=new Set();
+
+// 잔향: 소리가 퍼져 천천히 사라지는 방 울림 (스테레오, 약 3.8초)
+function impulse(ac,sec=3.8,decay=2.6){
+  const n=Math.floor(ac.sampleRate*sec),ir=ac.createBuffer(2,n,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}
+  return ir;
+}
+function noise(ac,sec){
+  const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  return b;
+}
+// 천천히 커졌다가(약 2.8초) 유지, 끝에서 천천히 사라지는(약 3.2초) 모양
+function envelope(g,peak,attack=2.8,release=3.2){
+  g.gain.setValueAtTime(0,0);
+  g.gain.linearRampToValueAtTime(peak*.15,attack*.25);
+  g.gain.linearRampToValueAtTime(peak,attack);
+  g.gain.setValueAtTime(peak,LEN-release);
+  g.gain.linearRampToValueAtTime(0,LEN-.05);
+}
+async function build(){
+  const oc=new OfflineAudioContext(2,LEN*RATE,RATE);
+  const dry=oc.createGain();dry.gain.value=.7;
+  const wet=oc.createGain();wet.gain.value=.5;
+  const verb=oc.createConvolver();verb.buffer=impulse(oc);
+  const out=oc.createGain();out.gain.value=.9;
+  dry.connect(out);verb.connect(wet).connect(out);out.connect(oc.destination);
+  const send=node=>{node.connect(dry);node.connect(verb)};
+
+  // 피리 음: 기본음 + 약한 배음 (떨림 없이 고정된 높이)
+  const flute=oc.createGain();envelope(flute,.32);
+  const soft=oc.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2400;soft.Q.value=.3;
+  flute.connect(soft);send(soft);
+  for(const [mult,amp] of [[1,1],[2,.18],[3,.07],[4,.025]]){
+    const o=oc.createOscillator();o.type='sine';o.frequency.value=NOTE*mult;
+    const g=oc.createGain();g.gain.value=amp;o.connect(g).connect(flute);o.start(0);o.stop(LEN);
+  }
+  // 숨결: 음 높이 주변으로 좁게 걸러낸 바람 소리 + 넓게 퍼진 '후' 하는 공기 소리
+  const nb=noise(oc,LEN);
+  for(const [type,freq,q,amp] of [['bandpass',NOTE,18,.55],['bandpass',NOTE*2,14,.18],['bandpass',1700,.7,.05]]){
+    const s=oc.createBufferSource();s.buffer=nb;
+    const f=oc.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    const g=oc.createGain();envelope(g,amp,type==='bandpass'&&freq===1700?1.6:2.8);
+    s.connect(f).connect(g);send(g);s.start(0);s.stop(LEN);
+  }
+  // 낮은 드론: 한 옥타브 아래 D와 그 위 A를 아주 작게
+  const drone=oc.createGain();envelope(drone,.11,3.6,3.6);
+  const dl=oc.createBiquadFilter();dl.type='lowpass';dl.frequency.value=600;
+  drone.connect(dl);send(dl);
+  for(const [freq,amp] of [[NOTE/2,1],[NOTE*.75,.45],[NOTE/4,.5]]){
+    const o=oc.createOscillator();o.type='sine';o.frequency.value=freq;
+    const g=oc.createGain();g.gain.value=amp;o.connect(g).connect(drone);o.start(0);o.stop(LEN);
+  }
+  return oc.startRendering();
+}
+
+globalThis.FluteSound={
+  // 화면에 들어올 때(사용자가 누른 순간) 오디오를 깨우고 소리를 미리 만들어 둔다
+  prepare(){
+    try{
+      const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AC||!globalThis.OfflineAudioContext)return;
+      if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination)}
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+      master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(.8,ctx.currentTime);
+      if(!buffer&&!building)building=build().then(b=>{buffer=b}).catch(()=>{building=null});
+    }catch{}
+  },
+  // 호흡 단계가 시작될 때마다 한 음 (앞 음은 잔향처럼 자연스럽게 겹쳐 사라짐)
+  play(){
+    if(!ctx||!buffer)return;
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    const s=ctx.createBufferSource();s.buffer=buffer;s.connect(master);s.start();
+    playing.add(s);s.onended=()=>playing.delete(s);
+  },
+  // 다른 화면으로 가면 0.8초 동안 줄이며 멈춤
+  stop(){
+    if(!ctx)return;
+    const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+.8);
+    for(const s of playing){try{s.stop(t+.85)}catch{}}playing.clear();
+  }
+};
+})();

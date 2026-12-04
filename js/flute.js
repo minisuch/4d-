@@ -91,7 +91,7 @@ function resize(){
 }
 // 각 잎은 목표 높이를 아주 단단한 용수철로 따라간다 (호흡 타이밍과 어긋나지 않게 지연·출렁임 없이).
 // 뒤집힘·지그재그는 잎이 실제로 이동한 거리만큼 진행하므로 올라갈 때와 내려올 때 빠르기가 같고, 멈추면 같이 멈춘다.
-let clock=0,elapsedAbs=0;
+let soundPhase='',clock=0,elapsedAbs=0;
 function step(dt,target){
   clock+=dt;
   for(let n=Math.ceil(dt/(1/120)),h=dt/Math.max(n,1);n>0;n--){
@@ -130,7 +130,10 @@ function frame(now){
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
   const elapsed=(now-t0)/1000-START_DELAY,cycling=elapsed>=0;
   elapsedAbs=Math.max(0,elapsed);
-  render(cycling?elapsed%CYCLE:0,cycling,dt);
+  const t=cycling?elapsed%CYCLE:0;
+  // 배경음: 들이쉬기·멈추기·내쉬기가 시작될 때마다 피리 한 음
+  if(cycling){const ph=t<IN?'in':t<IN+HOLD?'hold':'out',cyc=Math.floor(elapsed/CYCLE);if(ph+cyc!==soundPhase){soundPhase=ph+cyc;globalThis.FluteSound?.play()}}
+  render(t,cycling,dt);
   raf=requestAnimationFrame(frame);
 }
 // 한 순간(t초)의 화면: 나뭇잎·원·문구
@@ -145,8 +148,8 @@ function render(t,cycling,dt){
 
 makeLeaves();
 globalThis.FluteScene={
-  enter(){if(running)return;running=true;t0=performance.now();last=0;shownLabel='';clock=0;elapsedAbs=0;makeLeaves();raf=requestAnimationFrame(frame)},
-  leave(){running=false;cancelAnimationFrame(raf)},
+  enter(){if(running)return;running=true;soundPhase='';globalThis.FluteSound?.prepare();t0=performance.now();last=0;shownLabel='';clock=0;elapsedAbs=0;makeLeaves();raf=requestAnimationFrame(frame)},
+  leave(){running=false;cancelAnimationFrame(raf);globalThis.FluteSound?.stop()},
   // 확인용: 사이클의 t초 순간을 그린다
   renderAt(t){makeLeaves();clock=0;for(let x=0;x<t;x+=1/60)step(1/60,heightAt(x));elapsedAbs=t;render(t%CYCLE,true,0)}
 };
