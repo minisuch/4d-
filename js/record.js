@@ -3,6 +3,7 @@
 //   57 "덜어낸 응어리": 접시(유리 반원)에 개체들이 화면 위에서 떨어져 담긴다.
 //   접시를 드래그하면 → 78 "지수의 대나무 밭"(일): Smart animate, ease-out 0.6초
 //   78에서 '주' 탭을 누르면 → 86(주): Smart animate, ease-out 0.5초
+//   78·86에서 '월' 탭을 누르면 → 87(월): 같은 방식(ease-out 0.5초). 이름이 같은 '땅 · 3 × 4'는 작아지며 이동, 나머지는 디졸브
 //   Smart animate: 이름이 같은 개체(새싹1·죽순1·나무1·밭1)는 위치·크기가 이어서 움직이고, 나머지는 디졸브.
 (function(){
 const root=document.querySelector('#rec'),scene=document.querySelector('#recScene');
@@ -10,9 +11,14 @@ const ART='art/rec/';
 // 개체 표: 상태별 그림과 위치 [x, y, w, h] (Figma 좌표, 402×874 프레임 기준)
 const ITEMS=[
   // 밭 (78·86)
-  {id:'base', art:{day:'n257_4994',week:'n257_4994'}, rect:{day:[22,500,358,156],week:[22,500,358,156]}},
-  {id:'top',  art:{day:'n257_5005',week:'n257_5005'}, rect:{day:[21,398,360,207],week:[21,398,360,207]}},
-  {id:'grid', art:{week:'n251_4967'}, rect:{week:[21,396,360,215]}},
+  {id:'base', art:{day:'n257_4994',week:'n257_4994',month:'n257_4994'}, rect:{day:[22,500,358,156],week:[22,500,358,156],month:[22,500,358,156]}},
+  {id:'top',  art:{day:'n257_5005',week:'n257_5005',month:'n257_5005'}, rect:{day:[21,398,360,207],week:[21,398,360,207],month:[21,398,360,207]}},
+  {id:'grid', art:{week:'n251_4967',month:'n257_5018'}, rect:{week:[21,396,360,215],month:[34,455.9,156,90]}},
+  // 87(월)에만 있는 땅·식물
+  {id:'m5', art:{month:'n257_5052'}, rect:{month:[210,455.9,156,90]}},
+  {id:'m6', art:{month:'n257_5062'}, rect:{month:[123,436,156,59]}},
+  {id:'m7', art:{month:'n257_5072'}, rect:{month:[123,505.8,156,59]}},
+  {id:'plants', art:{month:'n257_5019'}, rect:{month:[64.5,408,220,149]}},
   {id:'plot', art:{day:'n257_5007',week:'n257_5007'}, rect:{day:[40,409,322,185],week:[150,472,102,58]}},
   // 86에만 있는 새싹들
   {id:'w1', art:{week:'n220_6392'}, rect:{week:[80.5,484.5,38,31]}},
@@ -28,8 +34,8 @@ const ITEMS=[
   {id:'mb2',    fall:true, art:{bowl:'n211_3294'}, rect:{bowl:[114.2,367.7,118,133]}},
   {id:'f40',    fall:true, art:{bowl:'n211_3299'}, rect:{bowl:[246.5,405.5,120,120]}},
 ];
-const ORDER=['bowl','day','week'];
-const DUR={day:'.6s cubic-bezier(0,0,.58,1)',week:'.5s cubic-bezier(0,0,.58,1)'};   // Figma: ease-out 0.6 / 0.5
+const ORDER=['bowl','day','week','month'];
+const DUR={day:'.6s cubic-bezier(0,0,.58,1)',week:'.5s cubic-bezier(0,0,.58,1)',month:'.5s cubic-bezier(0,0,.58,1)'};   // Figma: ease-out 0.6 / 0.5
 
 // 개체 만들기: 상자(.sc)가 위치·크기를 갖고, 안에 상태별 그림을 겹쳐 두어 바뀔 때 디졸브
 const els={};
@@ -72,6 +78,7 @@ function fmt(d,withYear){return (withYear?d.getFullYear()+'년 ':'')+(d.getMonth
 function setDates(){
   const now=new Date(),s=new Date(now);s.setDate(now.getDate()-now.getDay());const e=new Date(s);e.setDate(s.getDate()+6);
   document.querySelector('#recDay').textContent=fmt(now,true);
+  document.querySelector('#recMonth').textContent=now.getFullYear()+'년 '+(now.getMonth()+1)+'월';
   document.querySelector('#recWeek').textContent=fmt(s,true)+' - '+(e.getFullYear()!==s.getFullYear()?fmt(e,true):fmt(e,false));
 }
 
@@ -101,6 +108,8 @@ root.addEventListener('pointermove',e=>{if(!start)return;if(Math.hypot(e.clientX
 addEventListener('pointerup',()=>{start=null});
 // 78에서 '주' 탭 → 86
 document.querySelector('#recTabWeek').addEventListener('click',()=>{if(root.dataset.state==='day')go('week')});
+// 78·86에서 '월' 탭 → 87
+document.querySelector('#recTabMonth').addEventListener('click',()=>{if(root.dataset.state==='day'||root.dataset.state==='week')go('month')});
 
 globalThis.RecordScene={
   enter(){

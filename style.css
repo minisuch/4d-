@@ -141,8 +141,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .rec[data-state=bowl] :is(.t-field,.rec-tabs,.rec-date){opacity:0;pointer-events:none}
 .rec:not([data-state=bowl]) .t-bowl{opacity:0}
 .rec:not([data-state=bowl]) .sc-bowl{opacity:0}
-.rec[data-state=day] .rec-tab[data-tab=day],.rec[data-state=week] .rec-tab[data-tab=week]{background:#DCD2CC}
-.rec:not([data-state=week]) #recWeek,.rec[data-state=week] #recDay{opacity:0}
+.rec[data-state=day] .rec-tab[data-tab=day],.rec[data-state=week] .rec-tab[data-tab=week],.rec[data-state=month] .rec-tab[data-tab=month]{background:#DCD2CC}
+.rec:not([data-state=week]) #recWeek,.rec:not([data-state=month]) #recMonth,.rec:is([data-state=week],[data-state=month]) #recDay{opacity:0}
 
 .placeholder{display:grid;place-items:center;color:rgba(0,0,0,.45);font-size:calc(14 * var(--u))}
 
