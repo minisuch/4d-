@@ -6,6 +6,9 @@
 const canvas=document.querySelector('#sliceScene'),ctx=canvas.getContext('2d');
 const TAU=Math.PI*2,TRAIL_LIFE=.28,TRAIL_OPACITY=.5,COMBO_WINDOW=.45;
 const rng=(a,b)=>a+Math.random()*(b-a);
+// +1 · N COMBO 글자: 앱의 다른 글자와 같은 상주해례체, 크기는 화면 비율(--u)에 맞춤
+const LABEL_FONT='"SANGJU Haerye","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+const U=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||1;
 // 화면에는 Figma대로 '쌓인 마디'만 표시 (벤 나무 수·콤보는 계속 집계)
 const ui={trees:document.querySelector('#statTrees'),nodes:document.querySelector('#statNodes'),combo:document.querySelector('#statCombo')};
 let W=0,H=0,DPR=1,previous=null,clock=0,nextWave=1.2,running=false,paused=false,raf=0,pointer=null,audio=null;
@@ -126,7 +129,7 @@ function draw(){
   tc.setTransform(1,0,0,1,0,0);tc.clearRect(0,0,layer.width,layer.height);tc.setTransform(DPR,0,0,DPR,0,0);
   tc.lineCap='round';for(const t of trails){const k=Math.max(0,t.life/TRAIL_LIFE),m=(1-k)**.8,mix=(head,tail)=>Math.round(head+(tail-head)*m);tc.strokeStyle=`rgb(${mix(88,225)},${mix(84,221)},${mix(81,217)})`;tc.globalAlpha=Math.min(1,k*3);tc.lineWidth=.4+1.8*k;tc.beginPath();tc.moveTo(t.a.x,t.a.y);tc.lineTo(t.b.x,t.b.y);tc.stroke()}tc.globalAlpha=1;
   if(trails.length){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=TRAIL_OPACITY;ctx.drawImage(layer,0,0);ctx.restore()}
-  for(const l of labels){ctx.globalAlpha=Math.min(1,l.life/.25)*(l.big?.7:1);ctx.fillStyle=l.color;ctx.textAlign='center';ctx.font=`${l.big?'600 24':'500 17'}px Arial`;ctx.fillText(l.text,l.x,l.y)}ctx.globalAlpha=1;
+  for(const l of labels){ctx.globalAlpha=Math.min(1,l.life/.25)*(l.big?.7:1);ctx.fillStyle=l.color;ctx.textAlign='center';ctx.font=`${(l.big?24:17)*U()}px ${LABEL_FONT}`;ctx.fillText(l.text,l.x,l.y)}ctx.globalAlpha=1;
 }
 function frame(t){if(!running)return;const dt=previous===null?0:Math.min((t-previous)/1000,.033);previous=t;if(!paused)update(dt);draw();raf=requestAnimationFrame(frame)}
 
