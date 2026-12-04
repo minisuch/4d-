@@ -69,7 +69,9 @@ function apply(state){
 }
 function go(state){
   if(root.dataset.state===state)return;
-  root.style.setProperty('--rt',DUR[state]||'.5s ease-out');
+  // 주→일은 일→주를 거꾸로 (같은 ease-out 0.5초)
+  const from=root.dataset.state;
+  root.style.setProperty('--rt',from==='week'&&state==='day'?DUR.week:(DUR[state]||'.5s ease-out'));
   apply(state);
 }
 
@@ -108,6 +110,8 @@ root.addEventListener('pointermove',e=>{if(!start)return;if(Math.hypot(e.clientX
 addEventListener('pointerup',()=>{start=null});
 // 78에서 '주' 탭 → 86
 document.querySelector('#recTabWeek').addEventListener('click',()=>{if(root.dataset.state==='day')go('week')});
+// 86에서 '일' 탭 → 78: 새싹·죽순·나무1·밭1이 주 화면의 자리에서 일 화면의 자리로 이어서 움직인다
+document.querySelector('.rec-tab[data-tab=day]').addEventListener('click',()=>{if(root.dataset.state==='week')go('day')});
 // 78·86에서 '월' 탭 → 87
 document.querySelector('#recTabMonth').addEventListener('click',()=>{if(root.dataset.state==='day'||root.dataset.state==='week')go('month')});
 
