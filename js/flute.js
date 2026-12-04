@@ -91,7 +91,7 @@ function resize(){
 }
 // 각 잎은 목표 높이를 아주 단단한 용수철로 따라간다 (호흡 타이밍과 어긋나지 않게 지연·출렁임 없이).
 // 뒤집힘·지그재그는 잎이 실제로 이동한 거리만큼 진행하므로 올라갈 때와 내려올 때 빠르기가 같고, 멈추면 같이 멈춘다.
-let clock=0,elapsedAbs=0;
+let clock=0,elapsedAbs=0,cyclesLogged=0;
 function step(dt,target){
   clock+=dt;
   for(let n=Math.ceil(dt/(1/120)),h=dt/Math.max(n,1);n>0;n--){
@@ -130,6 +130,8 @@ function frame(now){
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
   const elapsed=(now-t0)/1000-START_DELAY,cycling=elapsed>=0;
   elapsedAbs=Math.max(0,elapsed);
+  // 기록: 호흡 한 사이클(19초)을 마칠 때마다
+  const done=Math.floor(elapsedAbs/CYCLE);if(done>cyclesLogged){globalThis.ActivityLog?.add('flute',done-cyclesLogged);cyclesLogged=done}
   render(cycling?elapsed%CYCLE:0,cycling,dt);
   raf=requestAnimationFrame(frame);
 }
@@ -145,7 +147,7 @@ function render(t,cycling,dt){
 
 makeLeaves();
 globalThis.FluteScene={
-  enter(){if(running)return;running=true;t0=performance.now();last=0;shownLabel='';clock=0;elapsedAbs=0;makeLeaves();raf=requestAnimationFrame(frame)},
+  enter(){if(running)return;running=true;t0=performance.now();last=0;shownLabel='';clock=0;elapsedAbs=0;cyclesLogged=0;makeLeaves();raf=requestAnimationFrame(frame)},
   leave(){running=false;cancelAnimationFrame(raf)},
   // 확인용: 사이클의 t초 순간을 그린다
   renderAt(t){makeLeaves();clock=0;for(let x=0;x<t;x+=1/60)step(1/60,heightAt(x));elapsedAbs=t;render(t%CYCLE,true,0)}

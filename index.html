@@ -19,7 +19,7 @@
 <link rel="preload" href="art/menu-slice.svg" as="image">
 <link rel="preload" href="art/menu-flute.svg" as="image">
 <link rel="preload" href="art/flute.svg" as="image">
-<link rel="stylesheet" href="style.css?v=20261204k">
+<link rel="stylesheet" href="style.css?v=20261204m">
 </head>
 <body>
 <!-- Figma: 4컴그 기말 / 최종 (402×874) -->
@@ -80,13 +80,14 @@
           <button class="rec-tab" type="button" data-tab="year">년</button>
         </div>
         <div class="rec-date">
-          <img class="rec-caret" src="art/rec/n211_4146.svg" alt="">
+          <button class="rec-caret" type="button" aria-label="이전"><img src="art/rec/n211_4146.svg" alt=""></button>
           <p class="rec-date-text"><span id="recDay"></span><span id="recWeek"></span></p>
-          <img class="rec-caret" src="art/rec/n211_4149.svg" alt="">
+          <button class="rec-caret" type="button" aria-label="다음"><img src="art/rec/n211_4149.svg" alt=""></button>
         </div>
         <div class="rec-scene" id="recScene">
           <div class="sc sc-bowl" style="--X:43;--Y:460;--W:316;--H:158"><div class="bowl-glass reveal"></div></div>
         </div>
+        <p class="rec-empty" aria-live="polite">기록이 없어요</p>
         <div class="rec-dots reveal" aria-hidden="true"><i></i><i></i></div>
       </div>
     </section>
@@ -151,12 +152,13 @@
     </div>
   </section>
 </div>
-<script src="js/units.js?v=20261204k"></script>
-<script src="js/voice.js?v=20261204k"></script>
-<script src="js/slice.js?v=20261204k"></script>
-<script src="js/flute.js?v=20261204k"></script>
-<script src="js/record.js?v=20261204k"></script>
-<script src="js/home.js?v=20261204k"></script>
-<script src="js/main.js?v=20261204k"></script>
+<script src="js/units.js?v=20261204m"></script>
+<script src="js/log.js?v=20261204m"></script>
+<script src="js/voice.js?v=20261204m"></script>
+<script src="js/slice.js?v=20261204m"></script>
+<script src="js/flute.js?v=20261204m"></script>
+<script src="js/record.js?v=20261204m"></script>
+<script src="js/home.js?v=20261204m"></script>
+<script src="js/main.js?v=20261204m"></script>
 </body>
 </html>

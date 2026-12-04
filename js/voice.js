@@ -62,6 +62,7 @@ function shedLeaf(){
   const available=anchors.filter(a=>!detached.has(a.id));
   if(!available.length||settled.length+falling.length>=2000)return false;
   const source=available[Math.floor(random()*available.length)];
+  globalThis.ActivityLog?.add('voice');   // 기록: 대나무 숲
   detached.set(source.id,time);
   falling.push({...source,age:0,speed:(19+random()*13)*2.5*2,phase:random()*TAU,spin:(random()-.5)*1.2,drift:(random()-.5)*9});
   return true;
