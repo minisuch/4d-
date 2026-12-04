@@ -26,8 +26,29 @@ function resize(){
   return true;
 }
 function syncStats(){for(const k in ui)if(ui[k])ui[k].textContent=stats[k]}
-function sound(){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.connect(g);g.connect(audio.destination);o.type='triangle';o.frequency.setValueAtTime(600+combo*90,t);o.frequency.exponentialRampToValueAtTime(140,t+.13);g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.start(t);o.stop(t+.21)}catch{}}
-function enableAudio(){try{const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!audio&&AC)audio=new AC();if(audio?.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+// 벨 때 효과음: sounds/slice.mp3 (칼로 베는 소리). 파일은 미리 받아 두고, 오디오가 깨어나면 디코드한다.
+const sliceFile=globalThis.fetch?fetch('sounds/slice.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null):Promise.resolve(null);
+let sliceBuf=null,sliceDecoding=false,lastSlice=0;
+function decodeSlice(){
+  if(!audio||sliceBuf||sliceDecoding)return;sliceDecoding=true;
+  sliceFile.then(ab=>{if(!ab)return;
+    // 아이폰 예전 Safari는 콜백 방식만 지원
+    const done=b=>{sliceBuf=b},fail=()=>{sliceDecoding=false};
+    const p=audio.decodeAudioData(ab.slice(0),done,fail);if(p&&p.then)p.then(done,fail);
+  });
+}
+function sound(){
+  if(!audio)return;
+  if(sliceBuf){
+    const now=audio.currentTime;if(now-lastSlice<.05)return;lastSlice=now;   // 한 번에 여러 개를 베어도 소리가 뭉개지지 않게
+    try{const s=audio.createBufferSource(),g=audio.createGain();g.gain.value=.7;s.buffer=sliceBuf;s.connect(g).connect(audio.destination);s.start()}catch{}
+    return;
+  }
+  // 파일을 아직 못 불러왔을 때만 예전 합성음
+  synthSound();
+}
+function synthSound(){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.connect(g);g.connect(audio.destination);o.type='triangle';o.frequency.setValueAtTime(600+combo*90,t);o.frequency.exponentialRampToValueAtTime(140,t+.13);g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.start(t);o.stop(t+.21)}catch{}}
+function enableAudio(){try{const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!audio&&AC)audio=new AC();if(audio?.state==='suspended')audio.resume().catch(()=>{});decodeSlice()}catch{}}
 function bladeLeaf(x,y,length,angle,color){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(length*.34,-length*.17,length*.78,-length*.12,length,0);ctx.bezierCurveTo(length*.65,length*.14,length*.22,length*.15,0,0);ctx.fill();ctx.restore()}
 function bambooArt(){
   ctx.fillStyle='#70A981';
@@ -122,13 +143,14 @@ function reset(){objects=[];pieces=[];particles=[];trails=[];labels=[];clock=0;n
 
 let started=false;
 globalThis.SliceGame={
-  enter(){if(running)return;running=true;started=true;previous=null;raf=requestAnimationFrame(frame)},
+  enter(){if(running)return;running=true;started=true;enableAudio();previous=null;raf=requestAnimationFrame(frame)},
   get started(){return started},
   leave(){running=false;cancelAnimationFrame(raf);pointer=null;finishCombo()},
   pause(){paused=true;pointer=null;finishCombo()},
   resume(){paused=false;previous=null},
   restart(){reset();paused=false},
-  get paused(){return paused}
+  get paused(){return paused},
+  get soundReady(){return !!sliceBuf}
 };
 syncStats();
 })();
