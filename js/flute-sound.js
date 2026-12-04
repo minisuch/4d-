@@ -1,12 +1,14 @@
 'use strict';
 // 피리 화면 배경음: 차분한 명상용 드론 위에 대나무 피리(샤쿠하치 느낌)가 하나의 긴 음을 낸다.
 //   - 선율·리듬·타악기·비브라토 없음. 숨결 섞인 부드러운 시작, 천천히 커졌다가 천천히 사라짐
-//   - 따뜻하고 자연스러운 잔향, 길이 10초
-// 녹음 파일 없이 브라우저에서 한 번 합성(OfflineAudioContext)해 두고, 호흡 단계가 바뀔 때마다 재생한다.
+//   - 따뜻하고 자연스러운 잔향
+// 녹음 파일 없이 브라우저에서 한 번 합성(OfflineAudioContext)해 두고,
+// 들이쉬기·내쉬기 동안만 울린다. 단계가 끝나면 디졸브되며 사라지고, 멈추기(hold) 동안은 조용하다.
 (function(){
-const LEN=10,RATE=44100;
+const LEN=12,RATE=44100;          // 가장 긴 단계(내쉬기 8초) + 사라지는 시간까지 넉넉히
 const NOTE=293.66;                 // D4 (샤쿠하치 기본음 D)
-let ctx=null,buffer=null,building=null,master=null;
+let ctx=null,buffer=null,building=null,master=null,current=null;
+const VOL=.35,FADE_OUT=1.6;      // 전체 크기(이전 .8 → .35), 단계가 끝날 때 사라지는 시간(초)
 const playing=new Set();
 
 // 잔향: 소리가 퍼져 천천히 사라지는 방 울림 (스테레오, 약 3.8초)
@@ -21,7 +23,7 @@ function noise(ac,sec){
   return b;
 }
 // 천천히 커졌다가(약 2.8초) 유지, 끝에서 천천히 사라지는(약 3.2초) 모양
-function envelope(g,peak,attack=2.8,release=3.2){
+function envelope(g,peak,attack=1.6,release=1.5){
   g.gain.setValueAtTime(0,0);
   g.gain.linearRampToValueAtTime(peak*.15,attack*.25);
   g.gain.linearRampToValueAtTime(peak,attack);
@@ -50,11 +52,11 @@ async function build(){
   for(const [type,freq,q,amp] of [['bandpass',NOTE,18,.55],['bandpass',NOTE*2,14,.18],['bandpass',1700,.7,.05]]){
     const s=oc.createBufferSource();s.buffer=nb;
     const f=oc.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
-    const g=oc.createGain();envelope(g,amp,type==='bandpass'&&freq===1700?1.6:2.8);
+    const g=oc.createGain();envelope(g,amp,type==='bandpass'&&freq===1700?1:1.6);
     s.connect(f).connect(g);send(g);s.start(0);s.stop(LEN);
   }
   // 낮은 드론: 한 옥타브 아래 D와 그 위 A를 아주 작게
-  const drone=oc.createGain();envelope(drone,.11,3.6,3.6);
+  const drone=oc.createGain();envelope(drone,.11,2.2,1.5);
   const dl=oc.createBiquadFilter();dl.type='lowpass';dl.frequency.value=600;
   drone.connect(dl);send(dl);
   for(const [freq,amp] of [[NOTE/2,1],[NOTE*.75,.45],[NOTE/4,.5]]){
@@ -69,24 +71,32 @@ globalThis.FluteSound={
   prepare(){
     try{
       const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AC||!globalThis.OfflineAudioContext)return;
-      if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination)}
+      if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=VOL;master.connect(ctx.destination)}
       if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-      master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(.8,ctx.currentTime);
+      master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(VOL,ctx.currentTime);
       if(!buffer&&!building)building=build().then(b=>{buffer=b}).catch(()=>{building=null});
     }catch{}
   },
-  // 호흡 단계가 시작될 때마다 한 음 (앞 음은 잔향처럼 자연스럽게 겹쳐 사라짐)
+  // 들이쉬기·내쉬기가 시작될 때: 한 음이 천천히 나타난다
   play(){
     if(!ctx||!buffer)return;
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-    const s=ctx.createBufferSource();s.buffer=buffer;s.connect(master);s.start();
-    playing.add(s);s.onended=()=>playing.delete(s);
+    this.fade();
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer;s.connect(g).connect(master);s.start();
+    current={s,g};playing.add(s);s.onended=()=>playing.delete(s);
+  },
+  // 단계가 끝날 때: 지금 음을 디졸브로 사라지게
+  fade(){
+    if(!ctx||!current)return;
+    const {s,g}=current,t=ctx.currentTime;current=null;
+    g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+FADE_OUT);
+    try{s.stop(t+FADE_OUT+.05)}catch{}
   },
   // 다른 화면으로 가면 0.8초 동안 줄이며 멈춤
   stop(){
     if(!ctx)return;
     const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+.8);
-    for(const s of playing){try{s.stop(t+.85)}catch{}}playing.clear();
+    for(const s of playing){try{s.stop(t+.85)}catch{}}playing.clear();current=null;
   }
 };
 })();

@@ -131,8 +131,8 @@ function frame(now){
   const elapsed=(now-t0)/1000-START_DELAY,cycling=elapsed>=0;
   elapsedAbs=Math.max(0,elapsed);
   const t=cycling?elapsed%CYCLE:0;
-  // 배경음: 들이쉬기·멈추기·내쉬기가 시작될 때마다 피리 한 음
-  if(cycling){const ph=t<IN?'in':t<IN+HOLD?'hold':'out',cyc=Math.floor(elapsed/CYCLE);if(ph+cyc!==soundPhase){soundPhase=ph+cyc;globalThis.FluteSound?.play()}}
+  // 배경음: 들이쉬기·내쉬기 동안 피리 한 음. 단계가 끝나면 디졸브로 사라지고, 멈추기(hold)는 조용히
+  if(cycling){const ph=t<IN?'in':t<IN+HOLD?'hold':'out',cyc=Math.floor(elapsed/CYCLE);if(ph+cyc!==soundPhase){soundPhase=ph+cyc;if(ph==='hold')globalThis.FluteSound?.fade();else globalThis.FluteSound?.play()}}
   render(t,cycling,dt);
   raf=requestAnimationFrame(frame);
 }
