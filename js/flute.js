@@ -3,7 +3,7 @@
 // 4-7-8 호흡: 4초 들이쉬고 → 7초 멈추고 → 8초 내쉬고, 반복.
 //   원 a·b·c·d (가운데부터): 들이쉴 때 a가 1초 동안 커지고, 이어서 1초씩 b → c → d 크기까지 차례로 커진다 (69→68→67→66).
 //   7초 그대로 (66). 내쉴 때 d → c → b → a 순서로 2초씩 줄어든다 (66→84→사라짐).
-//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고, 8초 동안 내려온다.
+//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기 시작부터 4초 동안 같은 속도로 내려온다.
 (function(){
 const canvas=document.querySelector('#fluteLeaves'),ctx=canvas.getContext('2d');
 const rings=['a','b','c','d'].map(r=>document.querySelector(`#screen-flute .ring[data-r=${r}]`));
@@ -65,7 +65,8 @@ function makeLeaves(){
 }
 function leafPath(L){ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(L*.22,-L*.32,L*.7,-L*.28,L,0);ctx.bezierCurveTo(L*.72,L*.08,L*.3,L*.1,0,0)}
 // 사이클 안에서 나뭇잎이 올라가 있는 정도 (0 = 제자리, 1 = 다 올라감)
-function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD)return 1;return 1-ease((t-IN-HOLD)/OUT)}
+// 내려올 때도 올라갈 때와 같은 속도(4초): 내쉬기가 시작되면 4초 동안 내려오고 남은 4초는 제자리
+function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD)return 1;return 1-ease((t-IN-HOLD)/IN)}
 
 function units(){const cs=getComputedStyle(document.documentElement);return{v:parseFloat(cs.getPropertyValue('--v'))||1,u:parseFloat(cs.getPropertyValue('--u'))||1}}
 function resize(){
@@ -95,7 +96,7 @@ function drawLeaves(t,cycling,dt){
     const q=l.oy/(-RISE*l.depth*l.liftK);           // 0 = 제자리, 1 = 다 올라감 (출렁이면 1을 살짝 넘음)
     const mid=Math.sin(Math.PI*Math.max(0,Math.min(1,q)));   // 이동 중간일수록 1
     // 늘 있는 잔잔한 흔들림 (멈춰 있을 때도 각자 조금씩 돌고 움직임)
-    const wx=Math.sin(clock*.7*l.wob+l.ph)*2.5,wy=Math.cos(clock*.55*l.wob+l.ph)*2,wr=Math.sin(clock*.9*l.wob+l.ph*2)*.07,wf=Math.sin(clock*.6*l.wob+l.ph)*.25;
+    const wx=Math.sin(clock*.7*l.wob+l.ph)*7,wy=Math.cos(clock*.55*l.wob+l.ph)*6,wr=Math.sin(clock*.9*l.wob+l.ph*2)*.2,wf=Math.sin(clock*.6*l.wob+l.ph)*.7;
     const x=l.x*W+(q*l.scatter+Math.sin(q*Math.PI*l.zigN+l.ph)*l.zig*mid+wx)*u;
     const y=l.y*H+(l.oy+wy)*v;
     const flip=q*Math.PI*l.flips+wf;                 // 앞뒤 뒤집힘: 옆면일 때 얇은 선
