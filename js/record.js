@@ -37,7 +37,7 @@ for(const it of ITEMS){
   const box=document.createElement('div');box.className='sc';box.dataset.id=it.id;
   const fall=document.createElement('div');fall.className='sc-fall';box.appendChild(fall);
   for(const st of Object.keys(it.art)){
-    const img=document.createElement('img');img.src=ART+it.art[st]+'.svg';img.alt='';img.dataset.st=st;fall.appendChild(img);
+    const img=document.createElement('img');img.src=ART+it.art[st]+'.svg';img.alt='';img.draggable=false;img.dataset.st=st;fall.appendChild(img);
   }
   // 접시는 개체들보다 위(유리 너머로 흐리게 보이도록)
   scene.insertBefore(box,scene.querySelector('.sc-bowl'));
@@ -95,6 +95,8 @@ function drop(){
 // 57에서 드래그(어느 방향이든) → 78
 let start=null;
 root.addEventListener('pointerdown',e=>{if(root.dataset.state==='bowl')start={x:e.clientX,y:e.clientY}});
+// 끌 때 브라우저가 글자·그림을 선택하지 않도록
+root.addEventListener('selectstart',e=>e.preventDefault());root.addEventListener('dragstart',e=>e.preventDefault());
 root.addEventListener('pointermove',e=>{if(!start)return;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>30){start=null;go('day')}});
 addEventListener('pointerup',()=>{start=null});
 // 78에서 '주' 탭 → 86
