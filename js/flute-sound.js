@@ -8,7 +8,7 @@
 const LEN=12,RATE=44100;          // 가장 긴 단계(내쉬기 8초) + 사라지는 시간까지 넉넉히
 const NOTE=293.66;                 // D4 (샤쿠하치 기본음 D)
 let ctx=null,buffer=null,building=null,master=null,current=null;
-const VOL=.35,FADE_OUT=1.6;      // 전체 크기(이전 .8 → .35), 단계가 끝날 때 사라지는 시간(초)
+const VOL=.35,FADE_OUT=1;      // 전체 크기(이전 .8 → .35), 단계가 끝날 때 사라지는 시간(초)
 const playing=new Set();
 
 // 잔향: 소리가 퍼져 천천히 사라지는 방 울림 (스테레오, 약 3.8초)
