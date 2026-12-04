@@ -5,14 +5,14 @@
 //   닉네임 확인 후 -3이 다 나타나고 0.7초 뒤 자동으로 -4(대나무 숲 설명)
 //   -4 → 다음 -5(슬라이스) → 다음 -6(피리) → 다음 -7(대나무 숲이 골라진 메뉴 + 들어가기)
 //   ?를 누르면 언제든 -4부터 다시 볼 수 있고, 설명 중에 ?를 누르면 메뉴로
-// 화면 사이 이동은 앱 공통 페이드(--fade, 2.4초)로 교차 전환. 단, 2~7 사이 이동은 0.4초.
+// 화면 사이 이동은 앱 공통 페이드(--fade, 2.4초)로 교차 전환. 단, 선택 화면(2~7)의 모든 전환은 0.25초.
 (function(){
 const $=s=>document.querySelector(s);
 const app=$('.app'),start=$('#homeStart'),menu=$('#homeMenu'),input=$('#nickname'),helpBtn=$('#helpBtn');
-const FADE_MS=2400,STEP_MS=400,HOLD_MS=1250,KEY='manpa-nickname',HELP_ORDER=['voice','slice','flute'];
+const FADE_MS=2400,STEP_MS=250,HOLD_MS=1250,KEY='manpa-nickname',HELP_ORDER=['voice','slice','flute'];
 let currentView=null,onEnter=()=>{},autoHelp=0,speedTimer=0;
 const homeEl=$('#home');
-// 2~7 사이 이동은 0.4초 디졸브. 그 전환 동안만 홈의 --fade를 1초로 바꿨다가 되돌린다.
+// 선택 화면(2~7)의 모든 전환은 0.25초 디졸브. 그 전환 동안만 홈의 --fade를 1초로 바꿨다가 되돌린다.
 function quick(fn){clearTimeout(speedTimer);homeEl.style.setProperty('--fade',STEP_MS/1000+'s ease');fn();speedTimer=setTimeout(()=>homeEl.style.removeProperty('--fade'),STEP_MS+50)}
 const fadeMs=()=>homeEl.style.getPropertyValue('--fade')?STEP_MS:FADE_MS;
 
@@ -51,7 +51,7 @@ start.addEventListener('submit',e=>{
   if(!name){start.classList.remove('shake');void start.offsetWidth;start.classList.add('shake');input.focus();return}
   save(name);$('#menuNick').textContent=name;input.blur();
   setHelp(null);setPick(null);quick(()=>showView(menu));
-  // -3이 다 나타난 뒤(0.4초) 1.25초 머물렀다가(제목을 읽을 시간) -4로 0.4초 디졸브
+  // -3이 다 나타난 뒤(0.25초) 1.25초 머물렀다가(제목을 읽을 시간) -4로 0.25초 디졸브
   clearTimeout(autoHelp);autoHelp=setTimeout(()=>{if(currentView===menu&&!menu.dataset.help&&!menu.dataset.pick)quick(()=>setHelp(HELP_ORDER[0]))},STEP_MS+HOLD_MS);
 });
 
@@ -61,8 +61,8 @@ function setHelp(step){
   if(step)menu.dataset.help=step;else delete menu.dataset.help;
   helpBtn.setAttribute('aria-pressed',String(!!step));
 }
-for(const pick of menu.querySelectorAll('.menu-pick'))pick.addEventListener('click',()=>{clearTimeout(autoHelp);setPick(pick.dataset.item)});
-helpBtn.addEventListener('click',()=>{clearTimeout(autoHelp);setHelp(menu.dataset.help?null:HELP_ORDER[0])});
+for(const pick of menu.querySelectorAll('.menu-pick'))pick.addEventListener('click',()=>{clearTimeout(autoHelp);quick(()=>setPick(pick.dataset.item))});
+helpBtn.addEventListener('click',()=>{clearTimeout(autoHelp);quick(()=>setHelp(menu.dataset.help?null:HELP_ORDER[0]))});
 // 마지막 설명(피리) 다음 → -7: 메뉴로 돌아오며 대나무 숲이 골라진 상태(점 + 들어가기)
 $('#menuNext').addEventListener('click',()=>quick(()=>{const next=HELP_ORDER[HELP_ORDER.indexOf(menu.dataset.help)+1];if(next)setHelp(next);else{setPick(HELP_ORDER[0]);setHelp(null)}}));
 $('#menuEnter').addEventListener('click',()=>{if(menu.dataset.pick)onEnter(menu.dataset.pick)});
@@ -75,9 +75,10 @@ globalThis.Home={
     app.classList.add('home-active');
     setHelp(null);setPick(null);
     currentView=null;start.hidden=true;menu.hidden=true;start.classList.remove('shown');menu.classList.remove('shown');
-    showView(view==='menu'?menu:start);
+    // 메뉴로 돌아올 때는 빠르게, 앱 첫 화면(닉네임)은 기본 속도로 서서히
+    if(view==='menu')quick(()=>showView(menu));else showView(start);
   },
-  close(){clearTimeout(autoHelp);app.classList.remove('home-active');fadeOut(currentView);currentView=null},
+  close(){clearTimeout(autoHelp);quick(()=>{app.classList.remove('home-active');fadeOut(currentView)});currentView=null},
   onEnter(fn){onEnter=fn}
 };
 })();
