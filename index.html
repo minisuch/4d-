@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E6E0D9">
+<!-- 홈 화면에 추가하면 주소창 없는 앱으로 실행 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="만파식적">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>만파식적</title>
+<!-- 폰트·그림을 미리 받아 두어 첫 애니메이션이 중간에 끊기지 않게 -->
+<link rel="preload" href="fonts/SANGJUHaerye.otf" as="font" type="font/otf" crossorigin>
+<link rel="preload" href="art/logo.svg" as="image">
+<link rel="preload" href="art/menu-voice.svg" as="image">
+<link rel="preload" href="art/menu-slice.svg" as="image">
+<link rel="preload" href="art/menu-flute.svg" as="image">
+<link rel="preload" href="art/flute.svg" as="image">
+<link rel="stylesheet" href="style.css?v=20261204a">
+</head>
+<body>
+<!-- Figma: 4컴그 기말 / 최종 (402×874) -->
+<div class="app home-active">
+  <header class="topbar">
+    <button class="back" type="button" aria-label="뒤로가기"><img src="icons/caret.svg" alt=""></button>
+    <h1 id="title">대나무 숲</h1>
+    <span class="blank" aria-hidden="true"></span>
+  </header>
+
+  <main class="screens">
+    <!-- 대나무 숲 (iPhone 17 - 56): 목소리에 대나무가 흔들리고 잎이 떨어진다 -->
+    <section class="screen" id="screen-voice" data-title="대나무 숲" hidden>
+      <p class="prompt prompt-voice reveal">쏟아내세요</p>
+      <div class="stage reveal">
+        <canvas id="voiceScene" aria-label="목소리에 흔들리고 잎이 떨어지는 대나무"></canvas>
+      </div>
+      <button class="mic-hint" id="micHint" type="button" hidden>눌러서 마이크 켜기</button>
+    </section>
+
+    <!-- 슬라이스: 게임(iPhone 17 - 62) / 일시정지(iPhone 17 - 83) -->
+    <section class="screen" id="screen-slice" data-title="슬라이스" hidden>
+      <div class="slice-play" id="slicePlay">
+        <canvas id="sliceScene" class="reveal" aria-label="날아오는 대나무를 드래그하거나 터치해서 베세요"></canvas>
+        <dl class="stats reveal" aria-live="polite"><dt>쌓인 마디</dt><dd id="statNodes">0</dd></dl>
+        <button class="pause-btn reveal" id="slicePause" type="button" aria-label="일시정지"><span></span><span></span></button>
+        <p class="prompt prompt-slice prompt-blink reveal">휘두르세요</p>
+      </div>
+      <div class="slice-paused" id="slicePaused" hidden>
+        <p class="pause-title">일시정지</p>
+        <div class="pause-actions">
+          <button class="btn btn-primary" id="sliceResume" type="button">계속</button>
+          <button class="btn btn-secondary" id="sliceRestart" type="button">다시 시작</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 피리 (iPhone 17 - 59 / 69 / 68 / 67 / 66 / 84): 4-7-8 호흡 -->
+    <section class="screen" id="screen-flute" data-title="피리" hidden>
+      <canvas id="fluteLeaves" class="reveal" aria-hidden="true"></canvas>
+      <img class="flute-img reveal" src="art/flute.svg" alt="대나무 피리">
+      <div class="rings" aria-hidden="true">
+        <span class="ring" data-r="d"></span><span class="ring" data-r="c"></span><span class="ring" data-r="b"></span><span class="ring" data-r="a"></span>
+      </div>
+      <p class="breath-text" id="breathText" aria-live="polite"><span id="breathSec">4초</span><br><span id="breathWord">들이쉬고</span></p>
+    </section>
+    <section class="screen placeholder" id="screen-record" data-title="" hidden><p>준비 중이에요</p></section>
+  </main>
+
+  <!-- Figma: Bottom Bar (forest / knife / flute / record button) -->
+  <nav class="tabbar" aria-label="메뉴">
+    <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+    <button class="tab" type="button" data-screen="voice" aria-label="대나무 숲">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><rect x="10.5" y="16" width="3" height="6" rx=".5"/><rect x="3.5" y="2" width="3" height="8" rx=".5"/><rect x="3.5" y="11" width="3" height="11" rx=".5"/><rect x="10.5" y="2" width="3" height="13" rx=".5"/><rect x="17.5" y="10" width="3" height="12" rx=".5"/><rect x="17.5" y="2" width="3" height="7" rx=".5"/></g></svg>
+    </button>
+    <button class="tab" type="button" data-screen="slice" aria-label="슬라이스">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><rect x="6.00635" y="15.1299" width="7.88177" height="2.60154" rx=".4" transform="rotate(39.4609 6.00635 15.1299)"/><path d="M18.4685.517C16.3353 5.7054 11.877 11.69 6.5774 18.253c-.1316.163-.1159.4006.0369.544l1.7178 1.6123c.164.1539.4209.1444.5695-.0244C12.7896 15.9666 18.8896 7.8019 19.7374 4.69c.4995-1.833.1655-3.2607-.6426-4.2871-.1768-.2246-.5177-.1502-.6263.1142z"/><rect x="9.79248" y="19.5249" width="5.20307" height="3.38082" rx=".4" transform="rotate(129.461 9.79248 19.5249)"/></g></svg>
+    </button>
+    <button class="tab" type="button" data-screen="flute" aria-label="피리">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M14.2 1.5c.442 0 .8.358.8.8v19.4c0 .442-.358.8-.8.8H9.8a.8.8 0 0 1-.8-.8V2.3c0-.442.358-.8.8-.8h4.4zM12 17.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-4a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-4a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-4a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+    </button>
+    <button class="tab" type="button" data-screen="record" aria-label="기록">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.982 18.018C3.75 15.75 7.125 6 20.198 3.802 19.125 15.375 8.214 20.286 5.982 18.018z" fill="#fff"/><path d="M10.875 13.125 3.75 20.25" fill="none"/></g></svg>
+    </button>
+  </nav>
+
+  <!-- 홈: Figma 1. 홈 화면-1 ~ 7 -->
+  <section class="home" id="home">
+    <!-- 1. 홈 화면-1: 닉네임 입력 (입력 중에는 -2 배치) -->
+    <form class="home-view home-start" id="homeStart" autocomplete="off">
+      <img class="home-logo reveal" src="art/logo.svg" alt="">
+      <p class="home-name reveal">만파식적</p>
+      <div class="home-form">
+        <label class="sr-only" for="nickname">닉네임</label>
+        <input class="btn btn-light home-input reveal" id="nickname" name="nickname" type="text" placeholder="닉네임을 입력하세요" maxlength="10" enterkeyhint="done" autocapitalize="off" spellcheck="false">
+        <button class="btn btn-primary home-confirm reveal" id="nicknameOk" type="submit">확인</button>
+      </div>
+    </form>
+
+    <!-- 1. 홈 화면-3 메뉴 → 고르면 -7(점 + 들어가기) / ? → -4 → 다음 -5 → 다음 -6 → 다음 메뉴 -->
+    <div class="home-view home-menu" id="homeMenu" hidden>
+      <button class="help-btn reveal" id="helpBtn" type="button" aria-label="도움말" aria-pressed="false"><img src="art/question.svg" alt=""></button>
+      <h2 class="menu-title"><span id="menuNick">지수</span>의 만파식적</h2>
+      <p class="help-text ht-voice">마음 속 응어리를 쏟아내요</p>
+      <p class="help-text ht-slice">검을 휘두르며 대나무를 베어요</p>
+      <p class="help-text ht-flute">피리와 함께 호흡해요</p>
+      <div class="menu-stage reveal">
+        <span class="help-frame" data-item="voice" aria-hidden="true"></span>
+        <span class="help-frame" data-item="slice" aria-hidden="true"></span>
+        <span class="help-frame" data-item="flute" aria-hidden="true"></span>
+        <img class="menu-art" data-item="voice" src="art/menu-voice.svg" alt="">
+        <img class="menu-art" data-item="slice" src="art/menu-slice.svg" alt="">
+        <img class="menu-art" data-item="flute" src="art/menu-flute.svg" alt="">
+        <button class="menu-pick" data-item="voice" type="button" aria-label="대나무 숲 고르기"></button>
+        <button class="menu-pick" data-item="slice" type="button" aria-label="슬라이스 고르기"></button>
+        <button class="menu-pick" data-item="flute" type="button" aria-label="피리 고르기"></button>
+        <span class="menu-label" data-item="voice">대나무 숲</span>
+        <span class="menu-label" data-item="slice">슬라이스</span>
+        <span class="menu-label" data-item="flute">피리</span>
+        <span class="menu-dot" data-item="voice"></span>
+        <span class="menu-dot" data-item="slice"></span>
+        <span class="menu-dot" data-item="flute"></span>
+      </div>
+      <button class="btn btn-light menu-action menu-enter" id="menuEnter" type="button">들어가기</button>
+      <button class="btn btn-light menu-action menu-next" id="menuNext" type="button">다음</button>
+    </div>
+  </section>
+</div>
+<script src="js/units.js?v=20261204a"></script>
+<script src="js/voice.js?v=20261204a"></script>
+<script src="js/slice.js?v=20261204a"></script>
+<script src="js/flute.js?v=20261204a"></script>
+<script src="js/home.js?v=20261204a"></script>
+<script src="js/main.js?v=20261204a"></script>
+</body>
+</html>
