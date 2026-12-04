@@ -11,9 +11,11 @@ const ART='art/rec/';
 // 개체 표: 상태별 그림과 위치 [x, y, w, h] (Figma 좌표, 402×874 프레임 기준)
 const ITEMS=[
   // 밭 (78·86)
-  {id:'base', art:{day:'n257_4994',week:'n257_4994',month:'n257_4994'}, rect:{day:[22,500,358,156],week:[22,500,358,156],month:[22,500,358,156]}},
-  {id:'top',  art:{day:'n257_5005',week:'n257_5005',month:'n257_5005'}, rect:{day:[21,398,360,207],week:[21,398,360,207],month:[21,398,360,207]}},
-  {id:'grid', art:{week:'n251_4967',month:'n257_5018'}, rect:{week:[21,396,360,215],month:[34,455.9,156,90]}},
+  {id:'base', art:{day:'n257_4994',week:'n257_4994',month:'n257_4994',year:'n257_4994'}, rect:{day:[22,500,358,156],week:[22,500,358,156],month:[22,500,358,156],year:[22,500,358,156]}},
+  {id:'top',  art:{day:'n257_5005',week:'n257_5005',month:'n257_5005',year:'n257_5005'}, rect:{day:[21,398,360,207],week:[21,398,360,207],month:[21,398,360,207],year:[21,398,360,207]}},
+  // 주의 3×4 칸과 월의 3×4 칸은 따로 둔다 → 주→월은 이동 없이 디졸브
+  {id:'grid', art:{week:'n251_4967'}, rect:{week:[21,396,360,215]}},
+  {id:'gridm', art:{month:'n257_5018'}, rect:{month:[34,455.9,156,90]}},
   // 87(월)에만 있는 땅·식물
   {id:'m5', art:{month:'n257_5052'}, rect:{month:[210,455.9,156,90]}},
   {id:'m6', art:{month:'n257_5062'}, rect:{month:[123,436,156,59]}},
@@ -34,8 +36,8 @@ const ITEMS=[
   {id:'mb2',    fall:true, art:{bowl:'n211_3294'}, rect:{bowl:[114.2,367.7,118,133]}},
   {id:'f40',    fall:true, art:{bowl:'n211_3299'}, rect:{bowl:[246.5,405.5,120,120]}},
 ];
-const ORDER=['bowl','day','week','month'];
-const DUR={day:'.6s cubic-bezier(0,0,.58,1)',week:'.5s cubic-bezier(0,0,.58,1)',month:'.5s cubic-bezier(0,0,.58,1)'};   // Figma: ease-out 0.6 / 0.5
+const ORDER=['bowl','day','week','month','year'];
+const DUR={day:'.6s cubic-bezier(0,0,.58,1)',week:'.5s cubic-bezier(0,0,.58,1)',month:'.5s cubic-bezier(0,0,.58,1)',year:'.5s cubic-bezier(0,0,.58,1)'};   // Figma: ease-out 0.6 / 0.5
 
 // 개체 만들기: 상자(.sc)가 위치·크기를 갖고, 안에 상태별 그림을 겹쳐 두어 바뀔 때 디졸브
 const els={};
@@ -72,17 +74,38 @@ function go(state){
   // 주→일은 일→주를 거꾸로 (같은 ease-out 0.5초)
   const from=root.dataset.state;
   root.style.setProperty('--rt',from==='week'&&state==='day'?DUR.week:(DUR[state]||'.5s ease-out'));
-  apply(state);
+  apply(state);setDates();
 }
 
-// 날짜: 일 = 오늘, 주 = 오늘이 있는 일~토
+// 날짜: 고른 날(cur) 기준 — 일 = 그날, 주 = 그날이 있는 일~토, 월 = 그 달, 년 = 그 해. 화살표로 한 칸씩 이동
+// 지금 만들어 둔 화면(오늘·이번 주·이번 달)은 예시 데이터. 그 밖의 기간과 '년'은 "기록이 없어요"
+let cur=new Date();
 function fmt(d,withYear){return (withYear?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일'}
+function weekStart(d){const s=new Date(d.getFullYear(),d.getMonth(),d.getDate());s.setDate(s.getDate()-s.getDay());return s}
 function setDates(){
-  const now=new Date(),s=new Date(now);s.setDate(now.getDate()-now.getDay());const e=new Date(s);e.setDate(s.getDate()+6);
-  document.querySelector('#recDay').textContent=fmt(now,true);
-  document.querySelector('#recMonth').textContent=now.getFullYear()+'년 '+(now.getMonth()+1)+'월';
+  const s=weekStart(cur),e=new Date(s);e.setDate(s.getDate()+6);
+  document.querySelector('#recDay').textContent=fmt(cur,true);
+  document.querySelector('#recMonth').textContent=cur.getFullYear()+'년 '+(cur.getMonth()+1)+'월';
   document.querySelector('#recWeek').textContent=fmt(s,true)+' - '+(e.getFullYear()!==s.getFullYear()?fmt(e,true):fmt(e,false));
+  document.querySelector('#recYear').textContent=cur.getFullYear()+'년';
+  // 예시 데이터가 있는 기간인가
+  const now=new Date(),st=root.dataset.state;
+  const same=st==='day'?cur.toDateString()===now.toDateString()
+    :st==='week'?weekStart(cur).getTime()===weekStart(now).getTime()
+    :st==='month'?cur.getFullYear()===now.getFullYear()&&cur.getMonth()===now.getMonth()
+    :st==='year'?false:true;
+  root.toggleAttribute('data-empty',!same);
 }
+function shift(dir){
+  const st=root.dataset.state;if(st==='bowl')return;
+  cur=new Date(cur);
+  if(st==='day')cur.setDate(cur.getDate()+dir);
+  else if(st==='week')cur.setDate(cur.getDate()+7*dir);
+  else if(st==='month')cur.setMonth(cur.getMonth()+dir,1);
+  else cur.setFullYear(cur.getFullYear()+dir);
+  root.style.setProperty('--rt','.25s ease');setDates();
+}
+document.querySelectorAll('.rec-caret').forEach((c,i)=>c.addEventListener('click',()=>shift(i?1:-1)));
 
 // 접시가 화면 위 바깥에서 떨어져 담긴다 (살짝 튕기며 안착, 차례대로)
 function drop(){
@@ -108,18 +131,14 @@ root.addEventListener('pointerdown',e=>{if(root.dataset.state==='bowl')start={x:
 root.addEventListener('selectstart',e=>e.preventDefault());root.addEventListener('dragstart',e=>e.preventDefault());
 root.addEventListener('pointermove',e=>{if(!start)return;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>30){start=null;go('day')}});
 addEventListener('pointerup',()=>{start=null});
-// 78에서 '주' 탭 → 86
-document.querySelector('#recTabWeek').addEventListener('click',()=>{if(root.dataset.state==='day')go('week')});
-// 86에서 '일' 탭 → 78: 새싹·죽순·나무1·밭1이 주 화면의 자리에서 일 화면의 자리로 이어서 움직인다
-document.querySelector('.rec-tab[data-tab=day]').addEventListener('click',()=>{if(root.dataset.state==='week')go('day')});
-// 78·86에서 '월' 탭 → 87
-document.querySelector('#recTabMonth').addEventListener('click',()=>{if(root.dataset.state==='day'||root.dataset.state==='week')go('month')});
+// 탭: 일 ↔ 주는 개체가 이어서 움직이고(Smart animate), 월·년으로/에서는 디졸브
+for(const tab of document.querySelectorAll('.rec-tab'))tab.addEventListener('click',()=>{if(root.dataset.state!=='bowl')go(tab.dataset.tab)});
 
 globalThis.RecordScene={
   enter(){
-    setDates();
+    cur=new Date();
     try{const n=localStorage.getItem('manpa-nickname');if(n)document.querySelector('.rec-nick').textContent=n}catch{}
-    root.style.setProperty('--rt','0s');apply('bowl');
+    root.style.setProperty('--rt','0s');apply('bowl');setDates();
     requestAnimationFrame(()=>{root.style.removeProperty('--rt');drop()});
   },
   leave(){},
