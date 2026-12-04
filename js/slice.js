@@ -41,7 +41,7 @@ function sound(){
   if(!audio)return;
   if(sliceBuf){
     const now=audio.currentTime;if(now-lastSlice<.05)return;lastSlice=now;   // 한 번에 여러 개를 베어도 소리가 뭉개지지 않게
-    try{const s=audio.createBufferSource(),g=audio.createGain();g.gain.value=.7;s.buffer=sliceBuf;s.connect(g).connect(audio.destination);s.start()}catch{}
+    try{const s=audio.createBufferSource(),g=audio.createGain();g.gain.value=.35;   // 원본의 35%s.buffer=sliceBuf;s.connect(g).connect(audio.destination);s.start()}catch{}
     return;
   }
   // 파일을 아직 못 불러왔을 때만 예전 합성음

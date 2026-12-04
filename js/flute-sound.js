@@ -8,7 +8,7 @@
 const LEN=12,RATE=44100;          // 가장 긴 단계(내쉬기 8초) + 사라지는 시간까지 넉넉히
 const NOTE=293.66;                 // D4 (샤쿠하치 기본음 D)
 let ctx=null,buffer=null,building=null,master=null,current=null;
-const VOL=.35,FADE_OUT=1;      // 전체 크기(이전 .8 → .35), 단계가 끝날 때 사라지는 시간(초)
+const VOL=.35,FADE_OUT=1,FADE_TO_IN=.4;   // 멈추기 들어갈 때 1초, 내쉬기 끝→들이쉬기로 넘어갈 때 0.4초      // 전체 크기(이전 .8 → .35), 단계가 끝날 때 사라지는 시간(초)
 const playing=new Set();
 
 // 잔향: 소리가 퍼져 천천히 사라지는 방 울림 (스테레오, 약 3.8초)
@@ -81,16 +81,16 @@ globalThis.FluteSound={
   play(){
     if(!ctx||!buffer)return;
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-    this.fade();
+    this.fade(FADE_TO_IN);   // 앞 음(내쉬기)은 빠르게 사라지고 새 음이 나타남
     const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer;s.connect(g).connect(master);s.start();
     current={s,g};playing.add(s);s.onended=()=>playing.delete(s);
   },
   // 단계가 끝날 때: 지금 음을 디졸브로 사라지게
-  fade(){
+  fade(sec=FADE_OUT){
     if(!ctx||!current)return;
     const {s,g}=current,t=ctx.currentTime;current=null;
-    g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+FADE_OUT);
-    try{s.stop(t+FADE_OUT+.05)}catch{}
+    g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+sec);
+    try{s.stop(t+sec+.05)}catch{}
   },
   // 다른 화면으로 가면 0.8초 동안 줄이며 멈춤
   stop(){
