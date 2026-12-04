@@ -129,7 +129,7 @@ function draw(){
   tc.setTransform(1,0,0,1,0,0);tc.clearRect(0,0,layer.width,layer.height);tc.setTransform(DPR,0,0,DPR,0,0);
   tc.lineCap='round';for(const t of trails){const k=Math.max(0,t.life/TRAIL_LIFE),m=(1-k)**.8,mix=(head,tail)=>Math.round(head+(tail-head)*m);tc.strokeStyle=`rgb(${mix(88,225)},${mix(84,221)},${mix(81,217)})`;tc.globalAlpha=Math.min(1,k*3);tc.lineWidth=.4+1.8*k;tc.beginPath();tc.moveTo(t.a.x,t.a.y);tc.lineTo(t.b.x,t.b.y);tc.stroke()}tc.globalAlpha=1;
   if(trails.length){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=TRAIL_OPACITY;ctx.drawImage(layer,0,0);ctx.restore()}
-  for(const l of labels){ctx.globalAlpha=Math.min(1,l.life/.25)*(l.big?.7:1);ctx.fillStyle=l.color;ctx.textAlign='center';ctx.font=`${(l.big?24:17)*U()}px ${LABEL_FONT}`;ctx.fillText(l.text,l.x,l.y)}ctx.globalAlpha=1;
+  for(const l of labels){ctx.globalAlpha=Math.min(1,l.life/.25)*(l.big?.7:1);ctx.fillStyle=l.color;ctx.textAlign='center';ctx.font=`${(l.big?20:17)*U()}px ${LABEL_FONT}`;ctx.fillText(l.text,l.x,l.y)}ctx.globalAlpha=1;
 }
 function frame(t){if(!running)return;const dt=previous===null?0:Math.min((t-previous)/1000,.033);previous=t;if(!paused)update(dt);draw();raf=requestAnimationFrame(frame)}
 
