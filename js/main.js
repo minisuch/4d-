@@ -19,6 +19,7 @@ function leaveCurrent(){
   if(current==='voice')VoiceScene.leave();
   if(current==='slice'){SliceGame.pause();SliceGame.leave()}   // 다른 탭으로 가면 하던 판은 일시정지 상태로 보관
   if(current==='flute')FluteScene.leave();
+  if(current==='record')RecordScene.leave();
 }
 
 function show(name){
@@ -34,7 +35,8 @@ function show(name){
   indicator.style.setProperty('--tab-index',tabs.findIndex(t=>t.dataset.screen===name));
 
   if(name==='voice')VoiceScene.enter();
-  if(name==='flute')FluteScene.enter();   // 화면이 다 나타난 뒤 호흡 사이클 시작
+  if(name==='flute')FluteScene.enter();
+  if(name==='record')RecordScene.enter();   // 57부터, 개체가 떨어져 담김   // 화면이 다 나타난 뒤 호흡 사이클 시작
   if(name==='slice'){
     // 처음 들어오면 바로 시작, 하던 판이 있으면 일시정지 화면으로
     const started=SliceGame.started;

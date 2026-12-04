@@ -19,7 +19,7 @@
 <link rel="preload" href="art/menu-slice.svg" as="image">
 <link rel="preload" href="art/menu-flute.svg" as="image">
 <link rel="preload" href="art/flute.svg" as="image">
-<link rel="stylesheet" href="style.css?v=20261204i">
+<link rel="stylesheet" href="style.css?v=20261204j">
 </head>
 <body>
 <!-- Figma: 4컴그 기말 / 최종 (402×874) -->
@@ -66,7 +66,30 @@
       </div>
       <p class="breath-text" id="breathText" aria-live="polite"><span id="breathSec">4초</span><br><span id="breathWord">들이쉬고</span></p>
     </section>
-    <section class="screen placeholder" id="screen-record" data-title="" hidden><p>준비 중이에요</p></section>
+    <!-- 기록 (iPhone 17 - 57 → 78 → 86, 프로토타입) -->
+    <section class="screen" id="screen-record" data-title="기록" hidden>
+      <div class="rec" id="rec" data-state="bowl">
+        <div class="rec-titles reveal">
+          <h2 class="rec-title t-bowl">덜어낸 응어리</h2>
+          <h2 class="rec-title t-field"><span class="rec-nick">지수</span>의 대나무 밭</h2>
+        </div>
+        <div class="rec-tabs" role="tablist" aria-label="기간">
+          <button class="rec-tab" type="button" data-tab="day">일</button>
+          <button class="rec-tab" type="button" data-tab="week" id="recTabWeek">주</button>
+          <button class="rec-tab" type="button" data-tab="month">월</button>
+          <button class="rec-tab" type="button" data-tab="year">년</button>
+        </div>
+        <div class="rec-date">
+          <img class="rec-caret" src="art/rec/n211_4146.svg" alt="">
+          <p class="rec-date-text"><span id="recDay"></span><span id="recWeek"></span></p>
+          <img class="rec-caret" src="art/rec/n211_4149.svg" alt="">
+        </div>
+        <div class="rec-scene" id="recScene">
+          <div class="sc sc-bowl" style="--X:43;--Y:460;--W:316;--H:158"><div class="bowl-glass reveal"></div></div>
+        </div>
+        <div class="rec-dots reveal" aria-hidden="true"><i></i><i></i></div>
+      </div>
+    </section>
   </main>
 
   <!-- Figma: Bottom Bar (forest / knife / flute / record button) -->
@@ -128,11 +151,12 @@
     </div>
   </section>
 </div>
-<script src="js/units.js?v=20261204i"></script>
-<script src="js/voice.js?v=20261204i"></script>
-<script src="js/slice.js?v=20261204i"></script>
-<script src="js/flute.js?v=20261204i"></script>
-<script src="js/home.js?v=20261204i"></script>
-<script src="js/main.js?v=20261204i"></script>
+<script src="js/units.js?v=20261204j"></script>
+<script src="js/voice.js?v=20261204j"></script>
+<script src="js/slice.js?v=20261204j"></script>
+<script src="js/flute.js?v=20261204j"></script>
+<script src="js/record.js?v=20261204j"></script>
+<script src="js/home.js?v=20261204j"></script>
+<script src="js/main.js?v=20261204j"></script>
 </body>
 </html>

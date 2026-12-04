@@ -108,6 +108,38 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 /* 4초 들이쉬고 / 7초 멈추고 / 8초 내쉬고: 24, 흰색, 그림자 #6F995A (0,4) 34.7 */
 .breath-text{position:absolute;left:calc(201 * var(--h));top:calc(362 * var(--v));transform:translateX(-50%);margin:0;text-align:center;white-space:nowrap;font-family:var(--font-title);font-size:calc(24 * var(--u));line-height:calc(30.72 * var(--u));color:#fff;text-shadow:0 4px 34.7px #6F995A;opacity:0;pointer-events:none}
 
+/* ---------- 기록 (iPhone 17 - 57 → 78 → 86) ---------- */
+.rec{position:absolute;inset:0;--rt:.5s ease-out;touch-action:none}
+.rec-titles{position:absolute;left:0;right:0;top:0;height:0}
+.rec-title{position:absolute;left:0;right:0;margin:0;text-align:center;font-family:var(--font-title);font-size:calc(24 * var(--u));font-weight:400;line-height:calc(30.72 * var(--u));transition:opacity var(--rt)}
+.t-bowl{top:calc(100 * var(--v))}                                    /* y144 */
+.t-field{top:calc(76 * var(--v))}                                    /* y120 */
+/* 탭 일·주·월·년: y183, 80×40, 둥근 25, 고른 탭 #DCD2CC */
+.rec-tabs{position:absolute;left:50%;transform:translateX(-50%);top:calc(139 * var(--v));display:flex;gap:calc(11.33 * var(--u));transition:opacity var(--rt)}
+.rec-tab{width:calc(80 * var(--u));height:calc(40 * var(--u));border-radius:calc(25 * var(--u));font-family:var(--font-title);font-size:calc(16 * var(--u));background:transparent;transition:background-color var(--rt)}
+/* 날짜 줄: y239, 화살표 32 (흐리게) */
+.rec-date{position:absolute;left:max(calc(24 * var(--h)),env(safe-area-inset-left));right:max(calc(24 * var(--h)),env(safe-area-inset-right));top:calc(195 * var(--v));height:calc(32 * var(--u));display:flex;align-items:center;justify-content:space-between;transition:opacity var(--rt)}
+.rec-caret{width:calc(32 * var(--u));height:calc(32 * var(--u))}
+.rec-date-text{position:relative;flex:1;margin:0;height:calc(20.48 * var(--u));font-family:var(--font-title);font-size:calc(16 * var(--u));line-height:calc(20.48 * var(--u));text-align:center}
+.rec-date-text span{position:absolute;inset:0;white-space:nowrap;transition:opacity var(--rt)}
+/* 장면: 개체 위치는 Figma 좌표 → 화면 가운데(201, 440) 기준으로 크기 비율(--u)로 배치 */
+.rec-scene{position:absolute;inset:0;pointer-events:none}
+.sc{position:absolute;left:calc(201 * var(--h) + (var(--X) - 201) * var(--u));top:calc(396 * var(--v) + (var(--Y) - 440) * var(--u));width:calc(var(--W) * var(--u));height:calc(var(--H) * var(--u));transition:left var(--rt),top var(--rt),width var(--rt),height var(--rt),opacity var(--rt)}
+.sc-fall{position:absolute;inset:0}
+.sc-fall img{position:absolute;inset:0;width:100%;height:100%;transition:opacity var(--rt)}
+/* 접시: 유리 반원 (#B1B1B1 27% + 유리처럼 흐림) */
+.bowl-glass{position:absolute;inset:0;border-radius:calc(4 * var(--u)) calc(4 * var(--u)) 50% 50% / calc(4 * var(--u)) calc(4 * var(--u)) 100% 100%;background:rgba(177,177,177,.27);-webkit-backdrop-filter:blur(calc(12 * var(--u)));backdrop-filter:blur(calc(12 * var(--u)));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 2px rgba(255,255,255,.35)}
+/* 페이지 점: y744, 8px, 고른 쪽 #585452 / 다른 쪽 #DCD2CC */
+.rec-dots{position:absolute;left:50%;transform:translateX(-50%);top:calc(700 * var(--v));display:flex;gap:calc(8 * var(--u))}
+.rec-dots i{width:calc(8 * var(--u));height:calc(8 * var(--u));border-radius:50%;background:#DCD2CC;transition:background-color var(--rt)}
+/* 상태별 표시 */
+.rec[data-state=bowl] .rec-dots i:first-child,.rec:not([data-state=bowl]) .rec-dots i:last-child{background:#585452}
+.rec[data-state=bowl] :is(.t-field,.rec-tabs,.rec-date){opacity:0;pointer-events:none}
+.rec:not([data-state=bowl]) .t-bowl{opacity:0}
+.rec:not([data-state=bowl]) .sc-bowl{opacity:0}
+.rec[data-state=day] .rec-tab[data-tab=day],.rec[data-state=week] .rec-tab[data-tab=week]{background:#DCD2CC}
+.rec:not([data-state=week]) #recWeek,.rec[data-state=week] #recDay{opacity:0}
+
 .placeholder{display:grid;place-items:center;color:rgba(0,0,0,.45);font-size:calc(14 * var(--u))}
 
 /* ---------- 하단 탭 바 (304×64, y776) ---------- */
