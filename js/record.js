@@ -73,7 +73,7 @@ function go(state){
   if(root.dataset.state===state)return;
   // 주→일은 일→주를 거꾸로 (같은 ease-out 0.5초)
   const from=root.dataset.state;
-  root.style.setProperty('--rt',from==='week'&&state==='day'?DUR.week:(DUR[state]||'.5s ease-out'));
+  root.style.setProperty('--rt',from==='week'&&state==='day'?DUR.week:state==='bowl'?DUR.day:(DUR[state]||'.5s ease-out'));
   apply(state);setDates();
 }
 
@@ -124,12 +124,22 @@ function drop(){
   }
 }
 
-// 57에서 드래그(어느 방향이든) → 78
+// 접시(57) ↔ 대나무 밭(78·86·87) 왕복 스와이프
+//   접시에서 왼쪽으로(또는 아래·위로) 밀면 → 밭(일), 밭에서 오른쪽으로 밀면 → 접시
+//   돌아갈 때도 새싹·죽순·나무1이 밭에서 접시 자리로 이어서 움직인다 (ease-out 0.6초)
 let start=null;
-root.addEventListener('pointerdown',e=>{if(root.dataset.state==='bowl')start={x:e.clientX,y:e.clientY}});
+root.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX,y:e.clientY}});
 // 끌 때 브라우저가 글자·그림을 선택하지 않도록
 root.addEventListener('selectstart',e=>e.preventDefault());root.addEventListener('dragstart',e=>e.preventDefault());
-root.addEventListener('pointermove',e=>{if(!start)return;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>30){start=null;go('day')}});
+root.addEventListener('pointermove',e=>{
+  if(!start)return;
+  const dx=e.clientX-start.x,dy=e.clientY-start.y;
+  if(Math.hypot(dx,dy)<30)return;
+  const st=root.dataset.state;
+  if(st==='bowl'&&!(dx>0&&Math.abs(dx)>Math.abs(dy)))go('day');             // 오른쪽만 빼고 어느 방향이든 → 밭
+  else if(st!=='bowl'&&dx>0&&Math.abs(dx)>Math.abs(dy)*1.2)go('bowl');        // 밭에서 오른쪽으로 → 접시
+  start=null;
+});
 addEventListener('pointerup',()=>{start=null});
 // 탭: 일 ↔ 주는 개체가 이어서 움직이고(Smart animate), 월·년으로/에서는 디졸브
 for(const tab of document.querySelectorAll('.rec-tab'))tab.addEventListener('click',()=>{if(root.dataset.state!=='bowl')go(tab.dataset.tab)});
