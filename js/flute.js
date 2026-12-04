@@ -3,7 +3,7 @@
 // 4-7-8 호흡: 4초 들이쉬고 → 7초 멈추고 → 8초 내쉬고, 반복.
 //   원 a·b·c·d (가운데부터): 들이쉴 때 a가 1초 동안 커지고, 이어서 1초씩 b → c → d 크기까지 차례로 커진다 (69→68→67→66).
 //   7초 그대로 (66). 내쉴 때 d → c → b → a 순서로 2초씩 줄어든다 (66→84→사라짐).
-//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기 8초 동안 내려와 끝날 때 도착한다(뒤집힘·흔들림 빠르기는 올라갈 때와 같음).
+//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기 8초 동안 같은 속도로 2배 거리를 내려온다(사이클마다 아래로 순환).
 (function(){
 const canvas=document.querySelector('#fluteLeaves'),ctx=canvas.getContext('2d');
 const rings=['a','b','c','d'].map(r=>document.querySelector(`#screen-flute .ring[data-r=${r}]`));
@@ -60,13 +60,20 @@ function makeLeaves(){
       // 움직임 성격: 뒤집히는 횟수(정수 → 끝나면 다시 앞면), 도는 양, 옆으로 퍼지는 양, 지그재그
       flips:1+Math.floor(r()*3),spin:(r()-.5)*2.2,scatter:(r()-.5)*120,zig:18+r()*30,zigN:1.5+r()*2,ph:r()*Math.PI*2,wob:.6+r()*.8,
       // 물리: 무게감(용수철 세기 k)과 출렁임(감쇠 zeta), 올라가는 정도
-      liftK:.8+r()*.45,k:5+r()*6,zeta:.45+r()*.3,oy:0,vy:0});
+      liftK:.8+r()*.45,k:5+r()*6,zeta:.45+r()*.3,oy:0,vy:0,travel:0});
   }
 }
 function leafPath(L){ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(L*.22,-L*.32,L*.7,-L*.28,L,0);ctx.bezierCurveTo(L*.72,L*.08,L*.3,L*.1,0,0)}
-// 사이클 안에서 나뭇잎이 올라가 있는 정도 (0 = 제자리, 1 = 다 올라감)
-// 올라감 4초 / 멈춤 7초 / 내려옴 8초(내쉬기 내내, 끝날 때 제자리 도착)
-function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD)return 1;return 1-ease((t-IN-HOLD)/OUT)}
+// 나뭇잎 높이 (올라간 거리 R 단위, 아래가 +):
+//   들이쉬기 4초 동안 R 올라가고, 멈춤 7초, 내쉬기 8초 동안 2R 내려온다 → 위아래 속도가 똑같다.
+//   그래서 한 사이클마다 잎들은 R만큼 아래로 순환하고, 화면 아래로 나간 잎은 위에서 다시 들어온다.
+function heightAt(e){
+  if(e<=0)return 0;
+  const n=Math.floor(e/CYCLE),t=e-n*CYCLE;
+  let p;
+  if(t<IN)p=-ease(t/IN);else if(t<IN+HOLD)p=-1;else p=-1+2*ease((t-IN-HOLD)/OUT);
+  return n+p;
+}
 
 function units(){const cs=getComputedStyle(document.documentElement);return{v:parseFloat(cs.getPropertyValue('--v'))||1,u:parseFloat(cs.getPropertyValue('--u'))||1}}
 function resize(){
@@ -75,36 +82,37 @@ function resize(){
   if(w!==W||h!==H||dpr!==DPR){W=w;H=h;DPR=dpr;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR)}
   return true;
 }
-// 물리: 각 잎은 목표 높이(호흡에 따라 오르내림)를 용수철·감쇠로 따라간다 → 살짝 늦게 출발하고, 조금 지나쳤다 돌아와 자리를 잡는다.
-// 뒤집힘·회전·지그재그는 잎이 실제로 이동한 정도(q)를 따르므로, 멈추면 같이 멈추고 돌아오면 원래 모습으로 돌아온다.
-let clock=0;
-function step(dt,L){
+// 물리: 각 잎은 목표 높이를 용수철·감쇠로 따라간다 → 살짝 늦게 출발하고, 조금 지나쳤다 돌아와 자리를 잡는다.
+// 뒤집힘·지그재그는 잎이 실제로 이동한 거리만큼 진행하므로 올라갈 때와 내려올 때 빠르기가 같고, 멈추면 같이 멈춘다.
+let clock=0,elapsedAbs=0;
+function step(dt,target){
   clock+=dt;
   for(let n=Math.ceil(dt/(1/120)),h=dt/Math.max(n,1);n>0;n--){
     for(const l of leaves){
-      const target=-L*RISE*l.depth*l.liftK,c=2*Math.sqrt(l.k)*l.zeta;
-      l.vy+=(l.k*(target-l.oy)-c*l.vy)*h;l.oy+=l.vy*h;
+      const R=RISE*l.depth*l.liftK,c=2*Math.sqrt(l.k)*l.zeta;
+      l.vy+=(l.k*(target*R-l.oy)-c*l.vy)*h;l.oy+=l.vy*h;
+      l.travel+=Math.abs(l.vy)*h/R;              // 이동한 거리 (R 단위): 한 사이클에 1 + 2 = 3
     }
   }
 }
-function drawLeaves(t,cycling,dt){
+function drawLeaves(dt){
   if(!resize())return;
   const {v,u}=units();
-  step(dt,cycling?lift(t):0);
-  // 내려오는 8초 동안에도 뒤집힘·지그재그는 올라갈 때(4초)와 같은 빠르기로: 진행도를 OUT/IN(=2)배로 센다
-  const falling=cycling&&t>=IN+HOLD,pace=OUT/IN;
+  step(dt,heightAt(elapsedAbs));
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  const top=-.15*H,span=1.6*H;                  // 잎이 순환하는 세로 범위 (화면 위·아래 바깥 포함)
   for(const l of leaves){
-    const q=l.oy/(-RISE*l.depth*l.liftK);           // 0 = 제자리, 1 = 다 올라감 (출렁이면 1을 살짝 넘음)
-    const mid=Math.sin(Math.PI*Math.max(0,Math.min(1,q)));   // 이동 중간일수록 1
+    const R=RISE*l.depth*l.liftK,m=l.travel;
+    const moving=Math.min(1,Math.abs(l.vy)/(R*.45)); // 움직이는 중일수록 1, 멈추면 0
+    const cyc=(1-Math.cos(2*Math.PI*m/3))/2;        // 사이클 중간에 퍼졌다가 끝나면 원래 배치로
     // 늘 있는 잔잔한 흔들림 (멈춰 있을 때도 각자 조금씩 돌고 움직임)
     const wx=Math.sin(clock*.7*l.wob+l.ph)*7,wy=Math.cos(clock*.55*l.wob+l.ph)*6,wr=Math.sin(clock*.9*l.wob+l.ph*2)*.2,wf=Math.sin(clock*.6*l.wob+l.ph)*.7;
-    const x=l.x*W+(q*l.scatter+Math.sin(m*Math.PI*l.zigN+l.ph)*l.zig*mid+wx)*u;
-    const y=l.y*H+(l.oy+wy)*v;
-    const m=falling?1+(1-q)*pace:q;                  // 움직임 진행도: 올라갈 때 0→1, 내려올 때 1→3 (같은 빠르기)
-    const flip=m*Math.PI*l.flips+wf;                 // 앞뒤 뒤집힘: 옆면일 때 얇은 선 (끝나면 다시 넓은 면)
+    const x=l.x*W+(cyc*l.scatter+Math.sin(m*Math.PI*l.zigN+l.ph)*l.zig*moving+wx)*u;
+    let y=l.y*H+(l.oy+wy)*v;
+    y=((y-top)%span+span)%span+top;               // 아래로 나가면 위에서 다시
+    const flip=m*Math.PI*l.flips+wf;                // 앞뒤 뒤집힘: 옆면일 때 얇은 선
     const face=Math.abs(Math.cos(flip)),squash=.06+.94*face;
-    ctx.save();ctx.translate(x,y);ctx.rotate(l.angle+q*l.spin+wr);ctx.scale(.85+.15*face,squash);
+    ctx.save();ctx.translate(x,y);ctx.rotate(l.angle+cyc*l.spin+wr);ctx.scale(.85+.15*face,squash);
     ctx.globalAlpha=l.alpha*(.45+.55*face);ctx.fillStyle=l.color;leafPath(l.len*u);ctx.fill();ctx.restore();
   }
   ctx.globalAlpha=1;
@@ -114,12 +122,13 @@ function frame(now){
   if(!running)return;
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
   const elapsed=(now-t0)/1000-START_DELAY,cycling=elapsed>=0;
+  elapsedAbs=Math.max(0,elapsed);
   render(cycling?elapsed%CYCLE:0,cycling,dt);
   raf=requestAnimationFrame(frame);
 }
 // 한 순간(t초)의 화면: 나뭇잎·원·문구
 function render(t,cycling,dt){
-  drawLeaves(t,cycling,dt);
+  drawLeaves(dt);
   const {d,k}=cycling?ringState(t):{d:[0,0,0,0],k:[0,0,0,0]};
   rings.forEach((el,i)=>{el.style.transform=`translate(-50%,-50%) scale(${d[i]/SIZE[3]})`;el.style.opacity=k[i]});
   const [phase,op]=cycling?label(t):['in',0];
@@ -129,9 +138,9 @@ function render(t,cycling,dt){
 
 makeLeaves();
 globalThis.FluteScene={
-  enter(){if(running)return;running=true;t0=performance.now();last=0;shownLabel='';makeLeaves();raf=requestAnimationFrame(frame)},
+  enter(){if(running)return;running=true;t0=performance.now();last=0;shownLabel='';clock=0;elapsedAbs=0;makeLeaves();raf=requestAnimationFrame(frame)},
   leave(){running=false;cancelAnimationFrame(raf)},
   // 확인용: 사이클의 t초 순간을 그린다
-  renderAt(t){makeLeaves();clock=0;for(let x=0;x<t;x+=1/60)step(1/60,lift(x));render(t,true,0)}
+  renderAt(t){makeLeaves();clock=0;for(let x=0;x<t;x+=1/60)step(1/60,heightAt(x));elapsedAbs=t;render(t%CYCLE,true,0)}
 };
 })();
