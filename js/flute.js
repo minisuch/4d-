@@ -3,7 +3,7 @@
 // 4-7-8 호흡: 4초 들이쉬고 → 7초 멈추고 → 8초 내쉬고, 반복.
 //   원 a·b·c·d (가운데부터): 들이쉴 때 a가 1초 동안 커지고, 이어서 1초씩 b → c → d 크기까지 차례로 커진다 (69→68→67→66).
 //   7초 그대로 (66). 내쉴 때 d → c → b → a 순서로 2초씩 줄어든다 (66→84→사라짐).
-//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기 시작부터 4초 동안 같은 속도로 내려온다.
+//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기의 마지막 4초 동안 같은 속도로 내려와 끝날 때 도착한다.
 (function(){
 const canvas=document.querySelector('#fluteLeaves'),ctx=canvas.getContext('2d');
 const rings=['a','b','c','d'].map(r=>document.querySelector(`#screen-flute .ring[data-r=${r}]`));
@@ -65,8 +65,8 @@ function makeLeaves(){
 }
 function leafPath(L){ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(L*.22,-L*.32,L*.7,-L*.28,L,0);ctx.bezierCurveTo(L*.72,L*.08,L*.3,L*.1,0,0)}
 // 사이클 안에서 나뭇잎이 올라가 있는 정도 (0 = 제자리, 1 = 다 올라감)
-// 내려올 때도 올라갈 때와 같은 속도(4초): 내쉬기가 시작되면 4초 동안 내려오고 남은 4초는 제자리
-function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD)return 1;return 1-ease((t-IN-HOLD)/IN)}
+// 내려올 때도 올라갈 때와 같은 속도(4초): 내쉬기 8초 중 앞 4초는 위에 머물고, 뒤 4초 동안 내려와 내쉬기가 끝날 때 딱 제자리에 도착
+function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD+OUT-IN)return 1;return 1-ease((t-(CYCLE-IN))/IN)}
 
 function units(){const cs=getComputedStyle(document.documentElement);return{v:parseFloat(cs.getPropertyValue('--v'))||1,u:parseFloat(cs.getPropertyValue('--u'))||1}}
 function resize(){
