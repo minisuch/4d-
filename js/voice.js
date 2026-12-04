@@ -99,18 +99,41 @@ function render(){
   for(const leaf of falling)drawFallen(leaf,false);
 }
 function soundToGust(rms,sensitivity=2){const level=rms*sensitivity;if(level<=.004)return 0;return Math.min(1,Math.max(0,(20*Math.log10(level)+48)/34))}
+// 바람 소리: sounds/breeze.mp3를 계속 반복 재생하되, 소리 크기를 대나무가 흔들리는 세기(gust)에 맞춘다.
+//   조용하면 들리지 않고, 말하거나 소리칠수록 바람 소리가 커진다. (마이크는 에코 제거가 켜져 있어 이 소리를 목소리로 덜 듣는다)
+const BREEZE_VOL=.45;
+const breezeFile=globalThis.fetch?fetch('sounds/breeze.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null):Promise.resolve(null);
+const breeze={gain:null,source:null};
+function startBreeze(context){
+  breezeFile.then(ab=>{
+    if(!ab||mic.context!==context||breeze.source)return;
+    const go=buf=>{
+      if(mic.context!==context||breeze.source)return;
+      const g=context.createGain();g.gain.value=0;g.connect(context.destination);
+      const s=context.createBufferSource();s.buffer=buf;s.loop=true;s.connect(g);s.start();
+      breeze.gain=g;breeze.source=s;
+    };
+    const p=context.decodeAudioData(ab.slice(0),go,()=>{});if(p&&p.then)p.then(go,()=>{});
+  });
+}
+function updateBreeze(){
+  if(!breeze.gain||!mic.context)return;
+  const target=Math.min(1,gust*1.4)*BREEZE_VOL;
+  breeze.gain.gain.setTargetAtTime(target,mic.context.currentTime,gust>breeze.last?.12:.45);breeze.last=gust;
+}
 function updateMicrophone(dt){
   voiceLevel=0;
   if(mic.active&&mic.analyser){mic.analyser.getFloatTimeDomainData(mic.data);let mean=0;for(const s of mic.data)mean+=s;mean/=mic.data.length;let energy=0;for(const s of mic.data)energy+=(s-mean)**2;voiceLevel=soundToGust(Math.sqrt(energy/mic.data.length))}
   gust+=(voiceLevel-gust)*(1-Math.exp(-dt/(voiceLevel>gust?.08:.35)));
   effectiveWind=mic.active?gust*3.8:.3+gust*2;
+  updateBreeze();
 }
 function frame(now){
   if(!running)return;
   const dt=last===null?0:Math.min((now-last)/1000,.04);last=now;updateMicrophone(dt);time+=dt*(1+gust*.3);updateLeaves(dt);render();raf=requestAnimationFrame(frame);
 }
 function showHint(text){hint.textContent=text;hint.hidden=false}
-function releaseAudio(){mic.active=false;if(mic.stream)for(const track of mic.stream.getTracks()){track.onended=null;track.stop()}if(mic.source)mic.source.disconnect();if(mic.context)mic.context.close().catch(()=>{});Object.assign(mic,{stream:null,source:null,context:null,analyser:null,data:null})}
+function releaseAudio(){mic.active=false;try{breeze.source?.stop()}catch{}breeze.source=null;breeze.gain=null;if(mic.stream)for(const track of mic.stream.getTracks()){track.onended=null;track.stop()}if(mic.source)mic.source.disconnect();if(mic.context)mic.context.close().catch(()=>{});Object.assign(mic,{stream:null,source:null,context:null,analyser:null,data:null})}
 function stopMicrophone(){mic.request++;mic.pending=false;releaseAudio();voiceLevel=0}
 async function startMicrophone(){
   if(mic.active||mic.pending)return;
@@ -123,6 +146,7 @@ async function startMicrophone(){
     if(request!==mic.request){stream.getTracks().forEach(t=>t.stop());return}mic.stream=stream;
     const analyser=context.createAnalyser();analyser.fftSize=1024;const source=context.createMediaStreamSource(stream);source.connect(analyser);
     Object.assign(mic,{source,analyser,data:new Float32Array(analyser.fftSize),active:true,pending:false});
+    startBreeze(context);
     for(const track of stream.getTracks())track.onended=()=>{stopMicrophone();showHint('마이크 연결이 끊겼어요 · 눌러서 다시 연결')};
     // 브라우저(특히 iPhone Safari)는 첫 터치 전까지 오디오를 멈춰 둔다. 안내 문구 없이,
     // 화면 어디든(탭 버튼 포함) 처음 누르는 순간 조용히 다시 켠다.
@@ -144,6 +168,8 @@ globalThis.addEventListener('pagehide',stopMicrophone);
 document.addEventListener('visibilitychange',()=>{last=null});
 
 globalThis.VoiceScene={
+  // 확인용: 지금 바람 소리 크기(없으면 null)
+  get breezeLevel(){return breeze.gain?+breeze.gain.gain.value.toFixed(3):null},
   enter(){if(running)return;running=true;last=null;raf=requestAnimationFrame(frame);startMicrophone()},
   // 다른 탭으로 가면 마이크를 끄고 애니메이션을 멈춘다(떨어진 잎은 그대로 남음)
   leave(){running=false;cancelAnimationFrame(raf);stopMicrophone();hint.hidden=true}
