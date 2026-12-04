@@ -64,33 +64,16 @@ function apply(state){
 function go(state){
   if(root.dataset.state===state)return;
   root.style.setProperty('--rt',DUR[state]||'.5s ease-out');
-  apply(state);showData();
+  apply(state);
 }
 
-// 날짜: 일 = 고른 날, 주 = 고른 날이 있는 일~토. 화살표로 하루(일)·일주일(주)씩 이동
-let cur=new Date();
+// 날짜: 일 = 오늘, 주 = 오늘이 있는 일~토
 function fmt(d,withYear){return (withYear?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일'}
-function weekOf(d){const s=new Date(d);s.setDate(d.getDate()-d.getDay());const e=new Date(s);e.setDate(s.getDate()+6);return[s,e]}
 function setDates(){
-  const [s,e]=weekOf(cur);
-  document.querySelector('#recDay').textContent=fmt(cur,true);
+  const now=new Date(),s=new Date(now);s.setDate(now.getDate()-now.getDay());const e=new Date(s);e.setDate(s.getDate()+6);
+  document.querySelector('#recDay').textContent=fmt(now,true);
   document.querySelector('#recWeek').textContent=fmt(s,true)+' - '+(e.getFullYear()!==s.getFullYear()?fmt(e,true):fmt(e,false));
-  showData();
 }
-// 기록이 있는 활동만 밭에 보여 준다: 새싹 = 대나무 숲, 죽순 = 슬라이스, 대나무 = 피리. 하나도 없으면 "기록이 없어요"
-function showData(){
-  const st=root.dataset.state;if(st==='bowl')return;
-  const [s,e]=st==='week'?weekOf(cur):[cur,cur];
-  const sum=globalThis.ActivityLog?ActivityLog.sum(s,e):{voice:0,slice:0,flute:0};
-  for(const k of ['voice','slice','flute'])root.toggleAttribute('data-has-'+k,sum[k]>0);
-  root.toggleAttribute('data-empty',!(sum.voice||sum.slice||sum.flute));
-}
-function shift(dir){
-  const st=root.dataset.state;if(st==='bowl')return;
-  cur=new Date(cur);cur.setDate(cur.getDate()+dir*(st==='week'?7:1));
-  root.style.setProperty('--rt','.25s ease');setDates();
-}
-document.querySelectorAll('.rec-caret').forEach((c,i)=>c.addEventListener('click',()=>shift(i?1:-1)));
 
 // 접시가 화면 위 바깥에서 떨어져 담긴다 (살짝 튕기며 안착, 차례대로)
 function drop(){
@@ -121,7 +104,7 @@ document.querySelector('#recTabWeek').addEventListener('click',()=>{if(root.data
 
 globalThis.RecordScene={
   enter(){
-    cur=new Date();setDates();
+    setDates();
     try{const n=localStorage.getItem('manpa-nickname');if(n)document.querySelector('.rec-nick').textContent=n}catch{}
     root.style.setProperty('--rt','0s');apply('bowl');
     requestAnimationFrame(()=>{root.style.removeProperty('--rt');drop()});

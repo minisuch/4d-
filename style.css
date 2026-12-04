@@ -123,17 +123,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .rec-tab{width:calc(80 * var(--u));height:calc(40 * var(--u));border-radius:calc(25 * var(--u));font-family:var(--font-title);font-size:calc(16 * var(--u));background:transparent;transition:background-color var(--rt)}
 /* 날짜 줄: y239, 화살표 32 (흐리게) */
 .rec-date{position:absolute;left:max(calc(24 * var(--h)),env(safe-area-inset-left));right:max(calc(24 * var(--h)),env(safe-area-inset-right));top:calc(195 * var(--v));height:calc(32 * var(--u));display:flex;align-items:center;justify-content:space-between;transition:opacity var(--rt)}
-.rec-caret{position:relative;width:calc(32 * var(--u));height:calc(32 * var(--u));display:grid;place-items:center}
-.rec-caret::after{content:"";position:absolute;inset:-8px}
-.rec-caret img{width:100%;height:100%}
-
-/* 기록이 없을 때: 밭 위에 안내 (y470 부근) */
-.rec-empty{position:absolute;left:0;right:0;top:calc(396 * var(--v) + 30 * var(--u));margin:0;text-align:center;font-family:var(--font-title);font-size:calc(16 * var(--u));line-height:calc(20.48 * var(--u));color:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity var(--rt)}
-.rec:not([data-state=bowl])[data-empty] .rec-empty{opacity:1}
-/* 기록이 없는 활동의 개체는 숨김 (새싹 = 대나무 숲, 죽순 = 슬라이스, 대나무 = 피리) */
-.rec:not([data-state=bowl]):not([data-has-voice]) :is(.sc[data-id=sprout],.sc[data-id=w1],.sc[data-id=w2],.sc[data-id=w4]),
-.rec:not([data-state=bowl]):not([data-has-slice]) .sc[data-id=shoot],
-.rec:not([data-state=bowl]):not([data-has-flute]) :is(.sc[data-id=tree],.sc[data-id=w3]){opacity:0!important}
+.rec-caret{width:calc(32 * var(--u));height:calc(32 * var(--u))}
 .rec-date-text{position:relative;flex:1;margin:0;height:calc(20.48 * var(--u));font-family:var(--font-title);font-size:calc(16 * var(--u));line-height:calc(20.48 * var(--u));text-align:center}
 .rec-date-text span{position:absolute;inset:0;white-space:nowrap;transition:opacity var(--rt)}
 /* 장면: 개체 위치는 Figma 좌표 → 화면 가운데(201, 440) 기준으로 크기 비율(--u)로 배치 */

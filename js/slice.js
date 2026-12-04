@@ -70,7 +70,7 @@ function cutObject(o,a,b){
   o.cut=true;
   if(clock-comboAt>COMBO_WINDOW)finishCombo();combo++;comboAt=clock;comboX=(a.x+b.x)*.5;comboY=(a.y+b.y)*.5;sound();
   if(o.original)stats.trees++;
-  stats.nodes++;globalThis.ActivityLog?.add('slice');   // 기록: 슬라이스
+  stats.nodes++;
   if(combo>=2&&combo>stats.combo)stats.combo=combo;
   syncStats();
   for(const {side,poly,hitPoly} of halves){pieces.push({...o,original:false,cut:false,poly,hitPoly,readyAt:clock+.09,vx:o.vx*.65-dy/len*side*75,vy:Math.min(o.vy*.25,-90)+dx/len*side*65,spin:o.spin*.5+side*rng(.7,1.6),life:2.4,max:2.4})}
