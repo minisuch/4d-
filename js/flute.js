@@ -3,7 +3,7 @@
 // 4-7-8 호흡: 4초 들이쉬고 → 7초 멈추고 → 8초 내쉬고, 반복.
 //   원 a·b·c·d (가운데부터): 들이쉴 때 a가 1초 동안 커지고, 이어서 1초씩 b → c → d 크기까지 차례로 커진다 (69→68→67→66).
 //   7초 그대로 (66). 내쉴 때 d → c → b → a 순서로 2초씩 줄어든다 (66→84→사라짐).
-//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기의 마지막 4초 동안 같은 속도로 내려와 끝날 때 도착한다.
+//   배경 나뭇잎: 4초 동안 올라가고, 7초 멈추고(제자리에서 흔들림), 내쉬기 8초 동안 내려와 끝날 때 도착한다(뒤집힘·흔들림 빠르기는 올라갈 때와 같음).
 (function(){
 const canvas=document.querySelector('#fluteLeaves'),ctx=canvas.getContext('2d');
 const rings=['a','b','c','d'].map(r=>document.querySelector(`#screen-flute .ring[data-r=${r}]`));
@@ -65,8 +65,8 @@ function makeLeaves(){
 }
 function leafPath(L){ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(L*.22,-L*.32,L*.7,-L*.28,L,0);ctx.bezierCurveTo(L*.72,L*.08,L*.3,L*.1,0,0)}
 // 사이클 안에서 나뭇잎이 올라가 있는 정도 (0 = 제자리, 1 = 다 올라감)
-// 내려올 때도 올라갈 때와 같은 속도(4초): 내쉬기 8초 중 앞 4초는 위에 머물고, 뒤 4초 동안 내려와 내쉬기가 끝날 때 딱 제자리에 도착
-function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD+OUT-IN)return 1;return 1-ease((t-(CYCLE-IN))/IN)}
+// 올라감 4초 / 멈춤 7초 / 내려옴 8초(내쉬기 내내, 끝날 때 제자리 도착)
+function lift(t){if(t<IN)return ease(t/IN);if(t<IN+HOLD)return 1;return 1-ease((t-IN-HOLD)/OUT)}
 
 function units(){const cs=getComputedStyle(document.documentElement);return{v:parseFloat(cs.getPropertyValue('--v'))||1,u:parseFloat(cs.getPropertyValue('--u'))||1}}
 function resize(){
@@ -91,15 +91,18 @@ function drawLeaves(t,cycling,dt){
   if(!resize())return;
   const {v,u}=units();
   step(dt,cycling?lift(t):0);
+  // 내려오는 8초 동안에도 뒤집힘·지그재그는 올라갈 때(4초)와 같은 빠르기로: 진행도를 OUT/IN(=2)배로 센다
+  const falling=cycling&&t>=IN+HOLD,pace=OUT/IN;
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   for(const l of leaves){
     const q=l.oy/(-RISE*l.depth*l.liftK);           // 0 = 제자리, 1 = 다 올라감 (출렁이면 1을 살짝 넘음)
     const mid=Math.sin(Math.PI*Math.max(0,Math.min(1,q)));   // 이동 중간일수록 1
     // 늘 있는 잔잔한 흔들림 (멈춰 있을 때도 각자 조금씩 돌고 움직임)
     const wx=Math.sin(clock*.7*l.wob+l.ph)*7,wy=Math.cos(clock*.55*l.wob+l.ph)*6,wr=Math.sin(clock*.9*l.wob+l.ph*2)*.2,wf=Math.sin(clock*.6*l.wob+l.ph)*.7;
-    const x=l.x*W+(q*l.scatter+Math.sin(q*Math.PI*l.zigN+l.ph)*l.zig*mid+wx)*u;
+    const x=l.x*W+(q*l.scatter+Math.sin(m*Math.PI*l.zigN+l.ph)*l.zig*mid+wx)*u;
     const y=l.y*H+(l.oy+wy)*v;
-    const flip=q*Math.PI*l.flips+wf;                 // 앞뒤 뒤집힘: 옆면일 때 얇은 선
+    const m=falling?1+(1-q)*pace:q;                  // 움직임 진행도: 올라갈 때 0→1, 내려올 때 1→3 (같은 빠르기)
+    const flip=m*Math.PI*l.flips+wf;                 // 앞뒤 뒤집힘: 옆면일 때 얇은 선 (끝나면 다시 넓은 면)
     const face=Math.abs(Math.cos(flip)),squash=.06+.94*face;
     ctx.save();ctx.translate(x,y);ctx.rotate(l.angle+q*l.spin+wr);ctx.scale(.85+.15*face,squash);
     ctx.globalAlpha=l.alpha*(.45+.55*face);ctx.fillStyle=l.color;leafPath(l.len*u);ctx.fill();ctx.restore();
