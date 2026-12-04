@@ -127,7 +127,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .rec-caret::after{content:"";position:absolute;inset:-8px}
 .rec-caret img{width:100%;height:100%}
 /* 기록이 없는 기간: 땅만 남기고 식물은 숨기고 안내 */
-.rec-empty{position:absolute;left:0;right:0;top:calc(396 * var(--v) + 30 * var(--u));margin:0;text-align:center;font-family:var(--font-title);font-size:calc(16 * var(--u));line-height:calc(20.48 * var(--u));color:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity var(--rt)}
+/* 배경 마름모(Rhombus 3.3: y398~605, 가운데 y501.5)의 정중앙 — 글자 높이 20.48의 절반만큼 위로 */
+.rec-empty{position:absolute;left:calc(201 * var(--h) - 100 * var(--u));width:calc(200 * var(--u));top:calc(396 * var(--v) + (501.5 - 10.24 - 440) * var(--u));margin:0;text-align:center;font-family:var(--font-title);font-size:calc(16 * var(--u));line-height:calc(20.48 * var(--u));color:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity var(--rt)}
 .rec:not([data-state=bowl])[data-empty] .rec-empty{opacity:1}
 .rec:not([data-state=bowl])[data-empty] :is(.sc[data-id=sprout],.sc[data-id=shoot],.sc[data-id=tree],.sc[data-id=w1],.sc[data-id=w2],.sc[data-id=w3],.sc[data-id=w4],.sc[data-id=plants]){opacity:0!important}
 .rec-date-text{position:relative;flex:1;margin:0;height:calc(20.48 * var(--u));font-family:var(--font-title);font-size:calc(16 * var(--u));line-height:calc(20.48 * var(--u));text-align:center}
