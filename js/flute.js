@@ -60,18 +60,25 @@ function makeLeaves(){
       // 움직임 성격: 뒤집히는 횟수(정수 → 끝나면 다시 앞면), 도는 양, 옆으로 퍼지는 양, 지그재그
       flips:1+Math.floor(r()*3),spin:(r()-.5)*2.2,scatter:(r()-.5)*120,zig:18+r()*30,zigN:1.5+r()*2,ph:r()*Math.PI*2,wob:.6+r()*.8,
       // 물리: 무게감(용수철 세기 k)과 출렁임(감쇠 zeta), 올라가는 정도
-      liftK:.8+r()*.45,k:5+r()*6,zeta:.45+r()*.3,oy:0,vy:0,travel:0});
+      liftK:.8+r()*.45,k:160+r()*60,zeta:.95,oy:0,vy:0,travel:0});   // 거의 바로 따라감 (지연 0.1초 이내, 출렁임 없음)
   }
 }
 function leafPath(L){ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(L*.22,-L*.32,L*.7,-L*.28,L,0);ctx.bezierCurveTo(L*.72,L*.08,L*.3,L*.1,0,0)}
 // 나뭇잎 높이 (올라간 거리 R 단위, 아래가 +):
-//   들이쉬기 4초 동안 R 올라가고, 멈춤 7초, 내쉬기 8초 동안 2R 내려온다 → 위아래 속도가 똑같다.
-//   그래서 한 사이클마다 잎들은 R만큼 아래로 순환하고, 화면 아래로 나간 잎은 위에서 다시 들어온다.
+//   들이쉬기 4초 동안 R 올라가고, 멈춤 7초 동안 정지, 내쉬기 8초 동안 2R 내려온다.
+//   단계가 시작되는 순간 바로 출발하고 끝나는 순간 멈추도록, 짧게 가속 → 일정한 속도 → 짧게 감속한다.
+//   (올라갈 때 가속 0.4초, 내려올 때 0.8초 → 일정 구간 속도가 정확히 같다: 1/(4-0.4) = 2/(8-0.8))
+function glide(x,D,ramp){                      // 0~1 진행, 길이 D초, 가속·감속 ramp초
+  x=Math.max(0,Math.min(1,x));const r=ramp/D,vmax=1/(1-r);
+  if(x<r)return vmax*x*x/(2*r);
+  if(x<1-r)return vmax*(x-r/2);
+  return 1-vmax*(1-x)*(1-x)/(2*r);
+}
 function heightAt(e){
   if(e<=0)return 0;
   const n=Math.floor(e/CYCLE),t=e-n*CYCLE;
   let p;
-  if(t<IN)p=-ease(t/IN);else if(t<IN+HOLD)p=-1;else p=-1+2*ease((t-IN-HOLD)/OUT);
+  if(t<IN)p=-glide(t/IN,IN,.4);else if(t<IN+HOLD)p=-1;else p=-1+2*glide((t-IN-HOLD)/OUT,OUT,.8);
   return n+p;
 }
 
@@ -82,7 +89,7 @@ function resize(){
   if(w!==W||h!==H||dpr!==DPR){W=w;H=h;DPR=dpr;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR)}
   return true;
 }
-// 물리: 각 잎은 목표 높이를 용수철·감쇠로 따라간다 → 살짝 늦게 출발하고, 조금 지나쳤다 돌아와 자리를 잡는다.
+// 각 잎은 목표 높이를 아주 단단한 용수철로 따라간다 (호흡 타이밍과 어긋나지 않게 지연·출렁임 없이).
 // 뒤집힘·지그재그는 잎이 실제로 이동한 거리만큼 진행하므로 올라갈 때와 내려올 때 빠르기가 같고, 멈추면 같이 멈춘다.
 let clock=0,elapsedAbs=0;
 function step(dt,target){
