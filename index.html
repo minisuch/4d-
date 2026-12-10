@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#E6E0D9">
 <!-- 홈 화면에 추가하면 주소창 없는 앱으로 실행 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="만파식적">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="만파식적">
@@ -19,7 +20,7 @@
 <link rel="preload" href="art/menu-slice.svg" as="image">
 <link rel="preload" href="art/menu-flute.svg" as="image">
 <link rel="preload" href="art/flute.svg" as="image">
-<link rel="stylesheet" href="style.css?v=20261205d">
+<link rel="stylesheet" href="style.css?v=20261210a">
 </head>
 <body>
 <!-- Figma: 4컴그 기말 / 최종 (402×874) -->
@@ -152,13 +153,17 @@
     </div>
   </section>
 </div>
-<script src="js/units.js?v=20261205d"></script>
-<script src="js/voice.js?v=20261205d"></script>
-<script src="js/slice.js?v=20261205d"></script>
-<script src="js/flute-sound.js?v=20261205d"></script>
-<script src="js/flute.js?v=20261205d"></script>
-<script src="js/record.js?v=20261205d"></script>
-<script src="js/home.js?v=20261205d"></script>
-<script src="js/main.js?v=20261205d"></script>
+<script src="js/units.js?v=20261210a"></script>
+<script src="js/voice.js?v=20261210a"></script>
+<script src="js/slice.js?v=20261210a"></script>
+<script src="js/flute-sound.js?v=20261210a"></script>
+<script src="js/flute.js?v=20261210a"></script>
+<script src="js/record.js?v=20261210a"></script>
+<script src="js/home.js?v=20261210a"></script>
+<script src="js/main.js?v=20261210a"></script>
+<script>
+// 앱 설치·오프라인: 서비스 워커 등록 (지원하는 브라우저에서만)
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
 </body>
 </html>
