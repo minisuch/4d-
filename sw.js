@@ -1,7 +1,7 @@
 // 만파식적 서비스 워커: 앱을 기기에 저장해 두어 인터넷이 없어도 열리게 한다.
 //   - 화면(HTML)은 인터넷이 되면 항상 최신으로 받고, 안 되면 저장해 둔 것을 쓴다.
 //   - 그림·소리·글꼴·코드는 저장해 둔 것을 바로 쓰고(빠름), 뒤에서 새로 받아 갱신한다.
-const CACHE='manpa-v1';
+const CACHE='manpa-v2';
 const FILES=[
 "./",
 "art/flute.svg",
@@ -65,7 +65,8 @@ self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET'||new URL(req.url).origin!==location.origin)return;
   const isPage=req.mode==='navigate'||req.destination==='document';
   if(isPage){
-    e.respondWith(fetch(req).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c));return r}).catch(()=>caches.match(req,{ignoreSearch:true}).then(r=>r||caches.match('./index.html'))));
+    // 브라우저의 HTTP 캐시(최대 10분)를 건너뛰고 항상 서버에 최신인지 확인
+    e.respondWith(fetch(req,{cache:'no-cache'}).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c));return r}).catch(()=>caches.match(req,{ignoreSearch:true}).then(r=>r||caches.match('./index.html'))));
     return;
   }
   // 저장본이 있으면 바로 쓰고, 뒤에서 새로 받아 저장본을 갱신 (그림·소리를 바꿔도 다음 실행 때 반영)
