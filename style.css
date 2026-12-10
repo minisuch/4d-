@@ -174,19 +174,16 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .home-view > *{position:absolute;left:50%;transform:translateX(-50%);margin:0}
 
 /* 1. 홈 화면-1 */
-.home-start > *{transition:opacity var(--fade),top .4s cubic-bezier(.4,0,.2,1),height .4s cubic-bezier(.4,0,.2,1),font-size .4s cubic-bezier(.4,0,.2,1),line-height .4s cubic-bezier(.4,0,.2,1),gap .4s cubic-bezier(.4,0,.2,1)}
-.home-logo{top:calc(272.8 * var(--v));height:calc(87.8 * var(--u));width:auto}                       /* y316.8 */
-.home-name{top:calc(384.6 * var(--v));font-family:var(--font-title);font-size:calc(32 * var(--u));line-height:calc(32 * var(--u));white-space:nowrap}   /* y428.6 */
-.home-form{top:calc(636 * var(--v));display:flex;flex-direction:column;gap:calc(16 * var(--v))}       /* y680, 사이 16 */
+/* 로고 + '만파식적'은 한 덩어리(.home-brand). 입력 중(1. 홈 화면-2)에는 덩어리째 위로 이동하며 함께 작아지고,
+   입력칸·확인 버튼도 함께 올라간다. 위치는 js/home.js가 키보드 위 보이는 영역 기준(Figma 486)으로 계산해 transform으로 옮긴다. */
+.home-brand{top:calc(272.8 * var(--v));display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;transition:transform .45s cubic-bezier(.32,.72,0,1)}   /* y316.8 */
+.home-logo{display:block;height:calc(87.8 * var(--u));width:auto}
+.home-name{margin:calc(24 * var(--u)) 0 0;font-family:var(--font-title);font-size:calc(32 * var(--u));line-height:calc(32 * var(--u));white-space:nowrap}   /* y428.6 (로고 아래 24) */
+.home-form{top:calc(636 * var(--v));display:flex;flex-direction:column;gap:calc(16 * var(--v));transition:transform .45s cubic-bezier(.32,.72,0,1)}       /* y680, 사이 16 */
 .home-input{border:0;outline:0;padding:0 calc(24 * var(--u));-webkit-appearance:none;appearance:none}
 .home-input::placeholder{color:rgba(0,0,0,.4)}
 .home-start.shake .home-input{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-/* 입력 중 = 1. 홈 화면-2: 키보드 위 보이는 영역(Figma y44~530 = 486) 기준 비율 --k */
-.home-start.typing{top:var(--vv-top,0px);bottom:auto;height:var(--vv-h,100%)}
-.home-start.typing .home-logo{top:calc(136 * var(--k,1px));height:calc(70 * var(--ku,1px))}        /* y180 */
-.home-start.typing .home-name{top:calc(222 * var(--k,1px));font-size:calc(24 * var(--ku,1px));line-height:calc(24 * var(--ku,1px))}   /* y266 */
-.home-start.typing .home-form{top:calc(350 * var(--k,1px));gap:calc(16 * var(--k,1px))}             /* y394, 사이 16 */
 
 /* 1. 홈 화면-3 메뉴 / -7 선택 / -4·5·6 도움말 */
 .help-btn{top:calc(31 * var(--v));left:auto;right:max(calc(24 * var(--h)),env(safe-area-inset-right));transform:none;width:calc(32 * var(--u));height:calc(32 * var(--u));border-radius:50%;background:var(--chip);display:grid;place-items:center;z-index:3}   /* y75 */

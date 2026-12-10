@@ -30,19 +30,26 @@ function fadeIn(view){
 }
 function showView(view){if(view===currentView)return;fadeOut(currentView);fadeIn(view);currentView=view}
 
-// ---- 닉네임 입력: 키보드가 올라오면 보이는 영역(visualViewport) 안에 1. 홈 화면-2 배치 ----
-// 아이폰이 스스로 화면을 밀어 올리는 만큼은 되돌리고, 보이는 영역 높이에 대한 비율(--k, Figma 486 기준)로 배치
-const vv=globalThis.visualViewport;
+// ---- 닉네임 입력: 키보드가 올라오면 1. 홈 화면-2 배치로 ----
+// 로고+글자 덩어리와 입력칸을 transform으로 한 번에 부드럽게 옮긴다 (따로 움직이거나 두 번 출렁이지 않게).
+//   키보드 위 보이는 영역(visualViewport) 기준 Figma 2 좌표(보이는 높이 486): 로고 위 y136→ 로고 높이 70, 입력칸 위 y350
+//   키보드가 아직 안 올라온 첫 순간에는 키보드 높이를 미리 짐작해(화면의 42%) 한 번에 목적지로 간다.
+const vv=globalThis.visualViewport,brand=start.querySelector('.home-brand'),form=start.querySelector('.home-form');
+const unit=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||1;
 function fitToKeyboard(){
   if(!start.classList.contains('typing'))return;
   if(scrollY)scrollTo(0,0);
-  const top=vv?vv.offsetTop:0,h=vv?vv.height:innerHeight;
-  const k=h/486,hz=app.clientWidth/402;
-  start.style.setProperty('--vv-top',top+'px');start.style.setProperty('--vv-h',h+'px');
-  start.style.setProperty('--k',k+'px');start.style.setProperty('--ku',Math.min(k,hz)+'px');
+  const full=app.clientHeight,vh=vv?vv.height:innerHeight,top=vv?vv.offsetTop:0;
+  const h=vh<full*.85?vh:full*.58;                       // 보이는 높이 (키보드 전이면 짐작값)
+  const k=h/486,ku=Math.min(k,app.clientWidth/402),u=unit();
+  const viewTop=start.getBoundingClientRect().top;
+  const s=Math.min(1,(70*ku)/(87.8*u));
+  const dyB=(top+136*k)-(viewTop+brand.offsetTop),dyF=(top+350*k)-(viewTop+form.offsetTop);
+  brand.style.transform=`translateX(-50%) translateY(${dyB}px) scale(${s})`;
+  form.style.transform=`translateX(-50%) translateY(${dyF}px)`;
 }
-input.addEventListener('focus',()=>{start.classList.add('typing');fitToKeyboard();setTimeout(fitToKeyboard,350)});
-input.addEventListener('blur',()=>{start.classList.remove('typing');if(scrollY)scrollTo(0,0)});
+input.addEventListener('focus',()=>{start.classList.add('typing');fitToKeyboard()});
+input.addEventListener('blur',()=>{start.classList.remove('typing');brand.style.transform='';form.style.transform='';if(scrollY)scrollTo(0,0)});
 vv?.addEventListener('resize',fitToKeyboard);vv?.addEventListener('scroll',fitToKeyboard);addEventListener('scroll',fitToKeyboard);
 
 start.addEventListener('submit',e=>{

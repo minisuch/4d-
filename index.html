@@ -20,7 +20,7 @@
 <link rel="preload" href="art/menu-slice.svg" as="image">
 <link rel="preload" href="art/menu-flute.svg" as="image">
 <link rel="preload" href="art/flute.svg" as="image">
-<link rel="stylesheet" href="style.css?v=20261210a">
+<link rel="stylesheet" href="style.css?v=20261210b">
 </head>
 <body>
 <!-- Figma: 4컴그 기말 / 최종 (402×874) -->
@@ -115,8 +115,10 @@
   <section class="home" id="home">
     <!-- 1. 홈 화면-1: 닉네임 입력 (입력 중에는 -2 배치) -->
     <form class="home-view home-start" id="homeStart" autocomplete="off">
-      <img class="home-logo reveal" src="art/logo.svg" alt="">
-      <p class="home-name reveal">만파식적</p>
+      <div class="home-brand">
+        <img class="home-logo reveal" src="art/logo.svg" alt="">
+        <p class="home-name reveal">만파식적</p>
+      </div>
       <div class="home-form">
         <label class="sr-only" for="nickname">닉네임</label>
         <input class="btn btn-light home-input reveal" id="nickname" name="nickname" type="text" placeholder="닉네임을 입력하세요" maxlength="10" enterkeyhint="done" autocapitalize="off" spellcheck="false">
@@ -153,14 +155,14 @@
     </div>
   </section>
 </div>
-<script src="js/units.js?v=20261210a"></script>
-<script src="js/voice.js?v=20261210a"></script>
-<script src="js/slice.js?v=20261210a"></script>
-<script src="js/flute-sound.js?v=20261210a"></script>
-<script src="js/flute.js?v=20261210a"></script>
-<script src="js/record.js?v=20261210a"></script>
-<script src="js/home.js?v=20261210a"></script>
-<script src="js/main.js?v=20261210a"></script>
+<script src="js/units.js?v=20261210b"></script>
+<script src="js/voice.js?v=20261210b"></script>
+<script src="js/slice.js?v=20261210b"></script>
+<script src="js/flute-sound.js?v=20261210b"></script>
+<script src="js/flute.js?v=20261210b"></script>
+<script src="js/record.js?v=20261210b"></script>
+<script src="js/home.js?v=20261210b"></script>
+<script src="js/main.js?v=20261210b"></script>
 <script>
 // 앱 설치·오프라인: 서비스 워커 등록 (지원하는 브라우저에서만)
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
