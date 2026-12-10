@@ -36,27 +36,47 @@ function showView(view){if(view===currentView)return;fadeOut(currentView);fadeIn
 //   키보드가 아직 안 올라온 첫 순간에는 키보드 높이를 미리 짐작해(화면의 42%) 한 번에 목적지로 간다.
 const vv=globalThis.visualViewport,brand=start.querySelector('.home-brand'),form=start.querySelector('.home-form');
 const unit=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||1;
-// 목적지 계산 (스크롤·측정값에 흔들리지 않도록 화면 레이아웃 기준 값만 사용)
-function targets(){
-  const full=app.clientHeight,vh=vv?vv.height:innerHeight,kb=vh<full*.85;
-  const h=kb?vh:full*.58,top=kb&&vv?vv.offsetTop:0;      // 키보드 전이면 보이는 높이를 짐작
+const touch=matchMedia('(pointer:coarse)').matches;
+// 키보드 위로 보이는 높이 비율을 기억해 두면 다음부터는 처음부터 정확한 자리로 한 번에 간다
+let kbRatio=0;try{kbRatio=+localStorage.getItem('manpa-kb')||0}catch{}
+let placed=null,waitTimer=0;
+function visible(){const full=app.clientHeight,vh=vv?vv.height:innerHeight;return vh<full*.85?vh:null}
+// 목적지 (홈 화면 기준 좌표, Figma 2: 보이는 높이 486 중 로고 위 y136·높이 70, 입력칸 위 y350)
+function targets(h){
   const k=h/486,ku=Math.min(k,app.clientWidth/402),u=unit();
-  return{s:Math.min(1,(70*ku)/(87.8*u)),dyB:top+136*k-brand.offsetTop,dyF:top+350*k-form.offsetTop};
+  return{h,s:Math.min(1,(70*ku)/(87.8*u)),dyB:136*k-brand.offsetTop,dyF:350*k-form.offsetTop};
 }
-let fitted=null,settle=0;
 function place(t){
+  placed=t;
   brand.style.transform=`translateX(-50%) translateY(${t.dyB}px) scale(${t.s})`;
   form.style.transform=`translateX(-50%) translateY(${t.dyF}px)`;
 }
-// 키보드가 다 올라온 뒤 실제 높이가 짐작과 꽤 다를 때만 한 번 살짝 보정 (중간에 계속 다시 계산하면 위아래로 흔들림)
-function onViewport(){
+// 아이폰은 입력칸이 키보드에 가리지 않게 페이지 전체를 위로 밀어 올린다(visualViewport.offsetTop).
+// 홈 화면을 그만큼 바로 내려서 상쇄 → 화면이 덜컹하지 않고, 우리 애니메이션만 한 번 부드럽게 보인다.
+function follow(){
   if(scrollY)scrollTo(0,0);
-  if(!start.classList.contains('typing'))return;
-  clearTimeout(settle);settle=setTimeout(()=>{const t=targets();if(!fitted||Math.abs(t.dyB-fitted.dyB)>8||Math.abs(t.dyF-fitted.dyF)>8){fitted=t;place(t)}},180);
+  start.style.top=start.classList.contains('typing')&&vv?vv.offsetTop+'px':'';
 }
-input.addEventListener('focus',()=>{start.classList.add('typing');if(scrollY)scrollTo(0,0);fitted=targets();place(fitted)});
-input.addEventListener('blur',()=>{start.classList.remove('typing');clearTimeout(settle);fitted=null;brand.style.transform='';form.style.transform='';if(scrollY)scrollTo(0,0)});
-vv?.addEventListener('resize',onViewport);vv?.addEventListener('scroll',onViewport);addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
+function onViewport(){
+  follow();
+  if(!start.classList.contains('typing'))return;
+  const h=visible();if(!h)return;
+  kbRatio=h/app.clientHeight;try{localStorage.setItem('manpa-kb',kbRatio.toFixed(3))}catch{}
+  if(!placed||Math.abs(h-placed.h)>12){clearTimeout(waitTimer);place(targets(h))}
+}
+input.addEventListener('focus',()=>{
+  start.classList.add('typing');follow();
+  const h=visible();
+  if(h)place(targets(h));                                         // 키보드가 이미 올라와 있음
+  else if(kbRatio)place(targets(kbRatio*app.clientHeight));        // 기억한 키보드 높이로 바로
+  else if(!touch)place(targets(app.clientHeight*.58));             // 키보드 없는 PC
+  else waitTimer=setTimeout(()=>{if(!placed)place(targets(visible()||app.clientHeight*.5))},650);  // 처음: 실제 높이를 기다림
+});
+input.addEventListener('blur',()=>{
+  start.classList.remove('typing');clearTimeout(waitTimer);placed=null;
+  brand.style.transform='';form.style.transform='';follow();
+});
+vv?.addEventListener('resize',onViewport);vv?.addEventListener('scroll',follow);addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
 
 start.addEventListener('submit',e=>{
   e.preventDefault();
